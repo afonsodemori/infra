@@ -34,7 +34,7 @@ make devcontainers/node-24/build-local    # Build locally without pushing
 ### Utility Scripts
 
 ```bash
-bin/postgres-backup.sh                # Back up PostgreSQL into $PG_BACKUP_BACKUP_DIR/<timestamp>
+bin/postgres-backup.sh                # Back up PostgreSQL into $PG_BACKUP_BACKUP_DIR/<timestamp>.tgz
 bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)

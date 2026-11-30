@@ -8,6 +8,6 @@ source .env
 data_dir="${DATA_DIR:?}"
 
 echo "Creating directories:"
-mkdir -pv "$data_dir/cron"
+mkdir -pv "$data_dir/crontab"
 
 echo "Done."

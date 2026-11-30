@@ -15,10 +15,19 @@ if [[ $# -ne 1 ]]; then
 fi
 
 timestamp="$1"
-backup_dir="${backup_dir}/${timestamp}"
+backup_archive="${backup_dir}/${timestamp}.tgz"
 
-if [[ ! -d "${backup_dir}" ]]; then
-  echo "Backup directory not found: ${backup_dir}"
+# postgres-backup.sh stores each backup as <timestamp>.tgz; extract it to a temp dir.
+# An already-extracted <timestamp>/ directory is used as-is.
+if [[ -d "${backup_dir}/${timestamp}" ]]; then
+  backup_dir="${backup_dir}/${timestamp}"
+elif [[ -f "${backup_archive}" ]]; then
+  extract_dir="$(mktemp -d)"
+  trap 'rm -rf "${extract_dir}"' EXIT
+  tar -xzf "${backup_archive}" -C "${extract_dir}"
+  backup_dir="${extract_dir}/${timestamp}"
+else
+  echo "Backup not found: ${backup_archive} (or ${backup_dir}/${timestamp}/)"
   exit 1
 fi
 
