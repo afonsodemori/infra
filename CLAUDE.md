@@ -52,7 +52,7 @@ Each environment has a top-level compose file that wires everything together:
 | File                      | Environment             | Included services                                          |
 | ------------------------- | ----------------------- | ---------------------------------------------------------- |
 | `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev-production, jrbaena, meteosaucana, psono         |
-| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox                     |
+| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox                     |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                           |
 
 Every environment also includes `nginx`, `database` and `certbot`.

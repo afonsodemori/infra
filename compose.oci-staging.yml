@@ -4,7 +4,7 @@ include:
   # Database
   - path: ./docker/compose/database/compose.yml
   # Application services
-  - path: ./docker/compose/afonsodev/compose.preview.yml
+  - path: ./docker/compose/afonsodev/compose.staging.yml
   - path: ./docker/compose/pgadmin/compose.yml
   - path: ./docker/compose/snippetbox/compose.yml
   # Extra tools

@@ -9,7 +9,7 @@ Service status at: <https://status.afonso.dev>
 | Compose file              | Target                  | Services                                           |
 | ------------------------- | ----------------------- | -------------------------------------------------- |
 | `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev-production, jrbaena, meteosaucana, psono |
-| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox             |
+| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox             |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                   |
 
 Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-level files only list `include:` entries; every service, nginx included, is defined under `docker/compose/`.
@@ -70,7 +70,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, next to 
 | `database/compose.yml`                       | PostgreSQL (localhost:5432 only)                  |
 | `jrbaena/compose.production.yml`             | jrbaena.com web app                               |
 | `meteosaucana/compose.production.yml`        | meteosaucana.com web app                          |
-| `afonsodev/compose.{production,preview}.yml` | afonso.dev web + API                              |
+| `afonsodev/compose.{production,staging}.yml` | afonso.dev web + API                              |
 | `snippetbox/compose.yml`                     | Snippetbox app + temporary MySQL (localhost:3306) |
 | `psono/compose.yml`                          | Psono password manager                            |
 | `vpn/compose.yml`                            | WireGuard Easy VPN                                |

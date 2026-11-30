@@ -1,0 +1,14 @@
+services:
+  afonsodev-staging-api:
+    image: ghcr.io/afonsodemori/afonsodev-api:${AFONSODEV_STAGING_API_TAG:?}
+    environment:
+      ENV: ${AFONSODEV_STAGING_ENV:?}
+      ALLOWED_ORIGIN: ${AFONSODEV_STAGING_API_ALLOWED_ORIGIN:?}
+      RESEND_API_KEY: ${AFONSODEV_STAGING_API_RESEND_API_KEY:?}
+      RECAPTCHA_SECRET: ${AFONSODEV_STAGING_API_RECAPTCHA_SECRET:?}
+      TURNSTILE_SECRET: ${AFONSODEV_STAGING_API_TURNSTILE_SECRET:?}
+      CONTACT_FROM: ${AFONSODEV_STAGING_API_CONTACT_FROM:?}
+      CONTACT_TO: ${AFONSODEV_STAGING_API_CONTACT_TO:?}
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
