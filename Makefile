@@ -20,7 +20,7 @@ up: update-nginx-assets
 	@$(MAKE) --no-print-directory nginx/test-and-reload
 
 update-nginx-assets: require-env
-	@bash bin/create-server-health-check.sh
+	@bash bin/update-nginx-assets.sh
 
 docker/update-images: update-nginx-assets
 	@$(COMPOSE) --profile ondemand pull
@@ -73,7 +73,7 @@ devcontainers/debian-13/build:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/debian/debian-13/Dockerfile \
+		--file docker/images/devcontainers/debian/debian-13/Dockerfile \
 		--tag $(DEBIAN_IMAGE_NAME):13-$(TAG_COMMIT) \
 		--tag $(DEBIAN_IMAGE_NAME):13-$(TAG_DATE) \
 		--tag $(DEBIAN_IMAGE_NAME):13 \
@@ -85,7 +85,7 @@ devcontainers/debian-13/build-local:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/debian/debian-13/Dockerfile \
+		--file docker/images/devcontainers/debian/debian-13/Dockerfile \
 		--tag $(DEVCONTAINERS_DEBIAN_IMAGE_NAME):local
 
 devcontainers/go-1-27/build:
@@ -93,7 +93,7 @@ devcontainers/go-1-27/build:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/golang/go-1-27/Dockerfile \
+		--file docker/images/devcontainers/golang/go-1-27/Dockerfile \
 		--tag $(GOLANG_IMAGE_NAME):1.27-$(TAG_COMMIT) \
 		--tag $(GOLANG_IMAGE_NAME):1.27-$(TAG_DATE) \
 		--tag $(GOLANG_IMAGE_NAME):1.27 \
@@ -105,7 +105,7 @@ devcontainers/go-1-27/build-local:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/golang/go-1-27/Dockerfile \
+		--file docker/images/devcontainers/golang/go-1-27/Dockerfile \
 		--tag $(DEVCONTAINERS_GOLANG_IMAGE_NAME):local
 
 devcontainers/node-24/build:
@@ -113,7 +113,7 @@ devcontainers/node-24/build:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/node/node-24/Dockerfile \
+		--file docker/images/devcontainers/node/node-24/Dockerfile \
 		--tag $(NODE_IMAGE_NAME):24-$(TAG_COMMIT) \
 		--tag $(NODE_IMAGE_NAME):24-$(TAG_DATE) \
 		--tag $(NODE_IMAGE_NAME):24 \
@@ -125,13 +125,13 @@ devcontainers/node-24/build-local:
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/devcontainers/node/node-24/Dockerfile \
+		--file docker/images/devcontainers/node/node-24/Dockerfile \
 		--tag $(DEVCONTAINERS_NODE_IMAGE_NAME):local
 
-registry/php-85/build-local:
+images/php-85/build-local:
 	docker buildx build . \
 		--pull \
 		--no-cache \
 		--platform $(DEVCONTAINERS_IMAGE_PLATFORMS) \
-		--file docker/registry/php/php-85/Dockerfile \
+		--file docker/images/php/php-85/Dockerfile \
 		--tag $(DEVCONTAINERS_PHP_IMAGE_NAME):local

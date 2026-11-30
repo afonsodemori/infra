@@ -2,7 +2,7 @@ services:
   alloy:
     image: grafana/alloy:${ALLOY_TAG:-latest}
     volumes:
-      - ./alloy/config.alloy:/etc/alloy/config.alloy
+      - ./config.alloy:/etc/alloy/config.alloy
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock
     environment:

@@ -22,10 +22,10 @@ services:
 
 include:
   # Database
-  - path: ./docker/compose/compose.database.yml
+  - path: ./docker/compose/database/compose.yml
   # Application services
-  - path: ./docker/compose/compose.afonsodev-preview.yml
-  - path: ./docker/compose/compose.pgadmin.yml
-  - path: ./docker/compose/compose.snippetbox.yml
+  - path: ./docker/compose/afonsodev/compose.preview.yml
+  - path: ./docker/compose/pgadmin/compose.yml
+  - path: ./docker/compose/snippetbox/compose.yml
   # Extra tools
-  - path: ./docker/compose/compose.certbot.yml
+  - path: ./docker/compose/certbot/compose.yml

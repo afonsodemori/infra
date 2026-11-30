@@ -42,6 +42,6 @@ echo "Done."
 vimrc_path="$HOME/.vimrc"
 if [[ ! -f $vimrc_path ]]; then
   home_dir="${INFRA_DIR:?}"
-  sudo cp "$home_dir/config/.vimrc" $vimrc_path
+  sudo cp "$home_dir/config/vimrc" $vimrc_path
   sudo chown ops:ops $vimrc_path
 fi

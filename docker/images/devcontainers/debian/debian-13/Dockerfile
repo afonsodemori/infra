@@ -19,7 +19,7 @@ RUN apt-get update \
   python-is-python3 \
   && rm -rf /var/lib/apt/lists/*
 
-COPY docker/registry/devcontainers/debian/debian-13/bashrc.d/ /etc/bashrc.d/
+COPY docker/images/devcontainers/debian/debian-13/bashrc.d/ /etc/bashrc.d/
 RUN cat >> /etc/bash.bashrc <<'EOF'
 
 for f in /etc/bashrc.d/*.sh; do

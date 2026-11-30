@@ -7,7 +7,7 @@ services:
       - ${DATA_DIR:?}/psono/settings.yaml:/root/.psono_server/settings.yaml
       - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/config.json
       - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/portal/config.json
-      - ./psono/health.json:/usr/share/nginx/html/health.json
+      - ./health.json:/usr/share/nginx/html/health.json
       # logos
       - ${DATA_DIR:?}/psono/assets/logo.png:/usr/share/nginx/html/img/logo.png
       - ${DATA_DIR:?}/psono/assets/logo-inverse.png:/usr/share/nginx/html/img/logo-inverse.png

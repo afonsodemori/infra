@@ -37,7 +37,7 @@ Every environment also runs nginx, PostgreSQL, Alloy and (on demand) Certbot.
 4. Install the crontab for this server (`config/crontab.$SERVER_HOSTNAME`):
 
    ```bash
-   bin/crontab-install.sh
+   bin/install-crontab.sh
    ```
 
 5. Symlink the vhosts this server should serve from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
@@ -60,24 +60,24 @@ make update-nginx-assets      # Generate health.json and 404.html for nginx
 
 ### Services
 
-Individual service definitions live in `docker/compose/`:
+Each service lives in its own folder under `docker/compose/<service>/`, next to its runtime config files (e.g. `health.json`, `entrypoint.sh`, `config.alloy`):
 
-| File                                         | Description                                     |
-| -------------------------------------------- | ----------------------------------------------- |
-| `compose.database.yml`                       | PostgreSQL (localhost:5432 only)                |
-| `compose.jrbaena-production.yml`             | jrbaena.com web app                             |
-| `compose.meteosaucana-production.yml`        | meteosaucana.com web app                        |
-| `compose.mycrew-{production,preview}.yml`    | MyCrew API (not currently included anywhere)    |
-| `compose.afonsodev-{production,preview}.yml` | afonso.dev web + API                            |
-| `compose.snippetbox.yml`                     | Snippetbox app + temporary MySQL (localhost:3306) |
-| `compose.psono.yml`                          | Psono password manager                          |
-| `compose.vpn.yml`                            | WireGuard Easy VPN                              |
-| `compose.pgadmin.yml`                        | pgAdmin database UI                             |
-| `compose.uptime-kuma.yml`                    | Uptime Kuma monitoring                          |
-| `compose.alloy.yml`                          | Grafana Alloy log collector                     |
-| `compose.certbot.yml`                        | Certbot SSL certificates (`ondemand` profile)   |
+| File                                         | Description                                       |
+| -------------------------------------------- | ------------------------------------------------- |
+| `database/compose.yml`                       | PostgreSQL (localhost:5432 only)                  |
+| `jrbaena/compose.production.yml`             | jrbaena.com web app                               |
+| `meteosaucana/compose.production.yml`        | meteosaucana.com web app                          |
+| `mycrew/compose.{production,preview}.yml`    | MyCrew API (not currently included anywhere)      |
+| `afonsodev/compose.{production,preview}.yml` | afonso.dev web + API                              |
+| `snippetbox/compose.yml`                     | Snippetbox app + temporary MySQL (localhost:3306) |
+| `psono/compose.yml`                          | Psono password manager                            |
+| `vpn/compose.yml`                            | WireGuard Easy VPN                                |
+| `pgadmin/compose.yml`                        | pgAdmin database UI                               |
+| `uptime-kuma/compose.yml`                    | Uptime Kuma monitoring                            |
+| `alloy/compose.yml`                          | Grafana Alloy log collector                       |
+| `certbot/compose.yml`                        | Certbot SSL certificates (`ondemand` profile)     |
 
-To add a new service: create a file in `docker/compose/`, then add an `include:` entry to the relevant top-level compose file(s).
+To add a new service: create `docker/compose/<service>/compose.yml` (or `compose.<env>.yml` for per-environment variants), then add an `include:` entry to the relevant top-level compose file(s).
 
 ### Nginx Reverse Proxy
 
@@ -115,15 +115,15 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 bin/postgres-backup.sh               # Back up PostgreSQL
 bin/postgres-restore.sh <timestamp>  # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload nginx
-bin/create-server-health-check.sh    # Generate nginx health.json and 404.html
-bin/crontab-install.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
+bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
+bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
 bin/install-data-dirs.sh             # Create required host data directories
 bin/install-packages.sh              # Install required host packages
 ```
 
 ## Devcontainer Images
 
-Custom base images are defined in `docker/registry/devcontainers/` and published to `ghcr.io/afonsodemori/devcontainers/` via GitHub Actions.
+Custom base images are defined in `docker/images/devcontainers/` and published to `ghcr.io/afonsodemori/devcontainers/` via GitHub Actions.
 
 | Image       | Base      | Make target                          |
 | ----------- | --------- | ------------------------------------ |
@@ -133,7 +133,7 @@ Custom base images are defined in `docker/registry/devcontainers/` and published
 
 The workflow (`.github/workflows/devcontainers.yml`) is manually triggered and supports building individual images or all at once.
 
-See [`docker/registry/devcontainers/README.md`](docker/registry/devcontainers/README.md) for usage, including the optional volumes for persisting shell history and Claude Code config.
+See [`docker/images/devcontainers/README.md`](docker/images/devcontainers/README.md) for usage, including the optional volumes for persisting shell history and Claude Code config.
 
 ## License
 

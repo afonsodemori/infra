@@ -37,8 +37,8 @@ make devcontainers/node-24/build-local    # Build locally without pushing
 bin/postgres-backup.sh                # Back up PostgreSQL into $PG_BACKUP_BACKUP_DIR/<timestamp>
 bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
-bin/create-server-health-check.sh     # Generate nginx assets (used by make update-nginx-assets)
-bin/crontab-install.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
+bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
+bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
 bin/install-data-dirs.sh              # Create required data directories
 bin/install-packages.sh               # Install host packages
 ```
@@ -61,18 +61,16 @@ These files define the `nginx` service directly (with its volume mounts for cert
 
 ### Service Definitions
 
-Each service lives in its own file under `docker/compose/`:
+Each service lives in its own folder under `docker/compose/<service>/`, together with its runtime config files (e.g. `pgadmin/health.json`, `certbot/entrypoint.sh`, `alloy/config.alloy`). Relative paths in a service's compose file resolve against that folder.
 
-- `compose.database.yml` — PostgreSQL (host-bound to localhost:5432 only)
-- `compose.{service}-{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana, mycrew). The mycrew files exist but are not currently included by any environment.
-- `compose.snippetbox.yml` — Snippetbox app plus a temporary MySQL container (localhost:3306), pending migration to PostgreSQL
-- `compose.{tool}.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma, alloy)
-
-Some services have companion config subdirectories in `docker/compose/` (`alloy/`, `certbot/`, `pgadmin/`, `psono/`, `uptime-kuma/`) for their runtime configuration files.
+- `database/compose.yml` — PostgreSQL (host-bound to localhost:5432 only)
+- `{service}/compose.{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana, mycrew). The mycrew files exist but are not currently included by any environment.
+- `snippetbox/compose.yml` — Snippetbox app plus a temporary MySQL container (localhost:3306), pending migration to PostgreSQL
+- `{tool}/compose.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma, alloy)
 
 Certbot uses the `ondemand` profile, so `make up` does not start it. It runs through `bin/certbot.sh`.
 
-Adding a new service means creating a file in `docker/compose/` and adding an `include:` entry to the relevant top-level compose file(s).
+Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s).
 
 ### Nginx Reverse Proxy
 
@@ -102,7 +100,7 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 
 ### Devcontainer Images
 
-Custom base images defined in `docker/registry/devcontainers/`:
+Custom base images defined in `docker/images/devcontainers/`:
 
 - `debian/debian-13/` — Base Debian 13 image
 - `golang/go-1-27/` — Go development image (extends debian-13)

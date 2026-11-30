@@ -24,9 +24,9 @@ services:
 
 include:
   # Database
-  - path: ./docker/compose/compose.database.yml
+  - path: ./docker/compose/database/compose.yml
   # Application services
-  - path: ./docker/compose/compose.uptime-kuma.yml
-  - path: ./docker/compose/compose.vpn.yml
+  - path: ./docker/compose/uptime-kuma/compose.yml
+  - path: ./docker/compose/vpn/compose.yml
   # Extra tools
-  - path: ./docker/compose/compose.certbot.yml
+  - path: ./docker/compose/certbot/compose.yml
