@@ -3,9 +3,15 @@
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "files.autoSave": "onFocusChange",
   "files.associations": {
-    ".env.oci-labs.example": "dotenv",
-    ".env.oci-prod.example": "dotenv",
-    ".env.oci-staging.example": "dotenv"
+    ".env.*.example": "dotenv"
+  },
+  "material-icon-theme.files.associations": {
+    ".env.oci-labs.example": "tune",
+    ".env.oci-staging.example": "tune",
+    ".env.oci-prod.example": "tune",
+    "compose.oci-labs.yml": "docker",
+    "compose.oci-staging.yml": "docker",
+    "compose.oci-prod.yml": "docker"
   },
   "prettier.useEditorConfig": true,
   "[shellscript]": {
