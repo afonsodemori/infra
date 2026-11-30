@@ -1,7 +1,10 @@
 alias ll='ls -alFh'
-
 alias c='clear'
+
 alias gs='git status'
-alias gl='git log'
-alias glo='git log --oneline'
+alias gd='git diff'
 alias ga='git add'
+alias gc='git checkout'
+alias gl='git log'
+alias gls='gl --stat'
+alias glo='gl --oneline'
