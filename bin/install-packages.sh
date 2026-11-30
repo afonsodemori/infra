@@ -30,8 +30,8 @@ if ! command -v docker; then
 
   echo \
     "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian \
-    $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
-    tee /etc/apt/sources.list.d/docker.list > /dev/null
+    $(. /etc/os-release && echo "$VERSION_CODENAME") stable" |
+    tee /etc/apt/sources.list.d/docker.list >/dev/null
   apt update
 
   apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
@@ -40,11 +40,9 @@ fi
 # Rotate container logs host-wide (applies to containers created after the restart)
 daemon_json="/etc/docker/daemon.json"
 if [[ ! -f $daemon_json ]]; then
-  echo '{"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}' | sudo tee $daemon_json > /dev/null
+  echo '{"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}' | sudo tee $daemon_json >/dev/null
   sudo systemctl restart docker
 fi
-
-echo "Done."
 
 vimrc_path="$HOME/.vimrc"
 if [[ ! -f $vimrc_path ]]; then
@@ -52,3 +50,5 @@ if [[ ! -f $vimrc_path ]]; then
   sudo cp "$home_dir/config/vimrc" $vimrc_path
   sudo chown ops:ops $vimrc_path
 fi
+
+echo "Done."

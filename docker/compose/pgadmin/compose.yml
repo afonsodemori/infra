@@ -8,8 +8,7 @@ services:
     volumes:
       - pgadmin:/var/lib/pgadmin
       - ./health.json:/pgadmin4/pgadmin/static/health.json:ro
-    security_opt:
-      - no-new-privileges:true
+    # No no-new-privileges: the entrypoint uses sudo to bind port 80
     restart: unless-stopped
 
 volumes:
