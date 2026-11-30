@@ -37,6 +37,13 @@ if ! command -v docker; then
   apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 
+# Rotate container logs host-wide (applies to containers created after the restart)
+daemon_json="/etc/docker/daemon.json"
+if [[ ! -f $daemon_json ]]; then
+  echo '{"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}' | sudo tee $daemon_json > /dev/null
+  sudo systemctl restart docker
+fi
+
 echo "Done."
 
 vimrc_path="$HOME/.vimrc"

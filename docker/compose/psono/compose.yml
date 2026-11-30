@@ -1,34 +1,38 @@
 services:
   psono:
-    image: psono/psono-combo:${PSONO_TAG:-latest}
+    image: psono/psono-combo:${PSONO_TAG:?}
     sysctls:
       - net.core.somaxconn=65535
     volumes:
-      - ${DATA_DIR:?}/psono/settings.yaml:/root/.psono_server/settings.yaml
-      - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/config.json
-      - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/portal/config.json
-      - ./health.json:/usr/share/nginx/html/health.json
+      - ${DATA_DIR:?}/psono/settings.yaml:/root/.psono_server/settings.yaml:ro
+      - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/config.json:ro
+      - ${DATA_DIR:?}/psono/client/config.json:/usr/share/nginx/html/portal/config.json:ro
+      - ./health.json:/usr/share/nginx/html/health.json:ro
       # logos
-      - ${DATA_DIR:?}/psono/assets/logo.png:/usr/share/nginx/html/img/logo.png
-      - ${DATA_DIR:?}/psono/assets/logo-inverse.png:/usr/share/nginx/html/img/logo-inverse.png
-      - ${DATA_DIR:?}/psono/assets/logo.png:/root/psono/static/email/logo.png
+      - ${DATA_DIR:?}/psono/assets/logo.png:/usr/share/nginx/html/img/logo.png:ro
+      - ${DATA_DIR:?}/psono/assets/logo-inverse.png:/usr/share/nginx/html/img/logo-inverse.png:ro
+      - ${DATA_DIR:?}/psono/assets/logo.png:/root/psono/static/email/logo.png:ro
       # icons
-      - ${DATA_DIR:?}/psono/assets/192.png:/usr/share/nginx/html/img/android-chrome-192x192.png
-      - ${DATA_DIR:?}/psono/assets/512.png:/usr/share/nginx/html/img/android-chrome-512x512.png
-      - ${DATA_DIR:?}/psono/assets/180-apple.png:/usr/share/nginx/html/img/apple-touch-icon.png
-      - ${DATA_DIR:?}/psono/assets/16.png:/usr/share/nginx/html/img/favicon-16x16.png
-      - ${DATA_DIR:?}/psono/assets/32.png:/usr/share/nginx/html/img/favicon-32x32.png
-      - ${DATA_DIR:?}/psono/assets/favicon.ico:/usr/share/nginx/html/favicon.ico
-      - ${DATA_DIR:?}/psono/assets/128.png:/usr/share/nginx/html/img/icon-128.png
-      - ${DATA_DIR:?}/psono/assets/16.png:/usr/share/nginx/html/img/icon-16.png
-      - ${DATA_DIR:?}/psono/assets/32.png:/usr/share/nginx/html/img/icon-32.png
-      - ${DATA_DIR:?}/psono/assets/48.png:/usr/share/nginx/html/img/icon-48.png
-      - ${DATA_DIR:?}/psono/assets/64.png:/usr/share/nginx/html/img/icon-64.png
-      - ${DATA_DIR:?}/psono/assets/180-apple.png:/usr/share/nginx/html/img/mstile-150x150.png
+      - ${DATA_DIR:?}/psono/assets/192.png:/usr/share/nginx/html/img/android-chrome-192x192.png:ro
+      - ${DATA_DIR:?}/psono/assets/512.png:/usr/share/nginx/html/img/android-chrome-512x512.png:ro
+      - ${DATA_DIR:?}/psono/assets/180-apple.png:/usr/share/nginx/html/img/apple-touch-icon.png:ro
+      - ${DATA_DIR:?}/psono/assets/16.png:/usr/share/nginx/html/img/favicon-16x16.png:ro
+      - ${DATA_DIR:?}/psono/assets/32.png:/usr/share/nginx/html/img/favicon-32x32.png:ro
+      - ${DATA_DIR:?}/psono/assets/favicon.ico:/usr/share/nginx/html/favicon.ico:ro
+      - ${DATA_DIR:?}/psono/assets/128.png:/usr/share/nginx/html/img/icon-128.png:ro
+      - ${DATA_DIR:?}/psono/assets/16.png:/usr/share/nginx/html/img/icon-16.png:ro
+      - ${DATA_DIR:?}/psono/assets/32.png:/usr/share/nginx/html/img/icon-32.png:ro
+      - ${DATA_DIR:?}/psono/assets/48.png:/usr/share/nginx/html/img/icon-48.png:ro
+      - ${DATA_DIR:?}/psono/assets/64.png:/usr/share/nginx/html/img/icon-64.png:ro
+      - ${DATA_DIR:?}/psono/assets/180-apple.png:/usr/share/nginx/html/img/mstile-150x150.png:ro
     entrypoint:
       - /bin/sh
       - -c
       - "sed -i 's|<title>Psono</title>|<title>Vault ‹ afonso.dev</title>|g' /usr/share/nginx/html/index.html && exec /bin/sh /root/configs/docker/cmd.sh"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+        restart: true
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

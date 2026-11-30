@@ -55,20 +55,23 @@ Each environment has a top-level compose file that wires everything together:
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox                     |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                           |
 
-Every environment also includes `database` and `certbot`.
+Every environment also includes `nginx`, `database` and `certbot`.
 
-These files define the `nginx` service directly (with its volume mounts for certs, config, vhosts and generated assets) and use Docker Compose `include:` to pull in individual service definitions from `docker/compose/`.
+These files contain only Docker Compose `include:` entries that pull in service definitions from `docker/compose/`. nginx doesn't `depends_on` its upstreams (it resolves them at request time, see below). In labs the vpn service also joins the `default` network, so nginx reaches it there.
 
 ### Service Definitions
 
 Each service lives in its own folder under `docker/compose/<service>/`, together with its runtime config files (e.g. `pgadmin/health.json` and `certbot/entrypoint.sh`). Relative paths in a service's compose file resolve against that folder.
 
-- `database/compose.yml` — PostgreSQL (host-bound to localhost:5432 only)
+- `nginx/compose.yml` — Nginx reverse proxy, shared by all environments (its config lives in `docker/nginx/`)
+- `database/compose.yml` — PostgreSQL (host-bound to localhost:5432 only), with a `pg_isready` healthcheck. Its clients use `depends_on` with `condition: service_healthy`
 - `{service}/compose.{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana)
 - `snippetbox/compose.yml` — Snippetbox app plus a temporary MySQL container (localhost:3306), pending migration to PostgreSQL
 - `{tool}/compose.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma)
 
 Certbot uses the `ondemand` profile, so `make up` does not start it. It runs through `bin/certbot.sh`.
+
+Every long-running service sets `security_opt: [no-new-privileges:true]`. Image tags come from required env vars (`${X:?}`), never `latest`. Log rotation is set host-wide in `/etc/docker/daemon.json` (written by `bin/install-packages.sh`), not per service.
 
 Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s).
 
@@ -114,6 +117,7 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `SERVER_HOSTNAME` — Controls which top-level compose file and crontab are used
 - `INFRA_DIR`, `DATA_DIR` — Host path configuration
 - `NGINX_VERSION` — Nginx container image tag
-- `CERTBOT_*` — Cloudflare API token, email and propagation delay for DNS-01 renewal
+- `CERTBOT_*` — Image version, Cloudflare API token, email and propagation delay for DNS-01 renewal
+- `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG` — Required image tags for psono, uptime-kuma and wg-easy
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`

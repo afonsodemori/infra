@@ -8,5 +8,9 @@ services:
       DB_USER: ${METEOSAUCANA_PRODUCTION_WEB_DB_USER:?}
       DB_PASS: ${METEOSAUCANA_PRODUCTION_WEB_DB_PASS:?}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+        restart: true
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

@@ -8,6 +8,8 @@ services:
     volumes:
       - pgadmin:/var/lib/pgadmin
       - ./health.json:/pgadmin4/pgadmin/static/health.json:ro
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
 volumes:

@@ -7,6 +7,14 @@ services:
       - pgdata:/var/lib/postgresql
     ports:
       - "127.0.0.1:5432:5432" # host only
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
 volumes:

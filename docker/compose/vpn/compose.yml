@@ -1,7 +1,8 @@
 services:
   vpn:
-    image: ghcr.io/wg-easy/wg-easy:15
+    image: ghcr.io/wg-easy/wg-easy:${VPN_TAG:?}
     networks:
+      default: {}
       wg:
         ipv4_address: 10.42.42.42
         ipv6_address: fdcc:ad94:bacf:61a3::2a
@@ -19,6 +20,8 @@ services:
       - net.ipv6.conf.all.disable_ipv6=0
       - net.ipv6.conf.all.forwarding=1
       - net.ipv6.conf.default.forwarding=1
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
 networks:

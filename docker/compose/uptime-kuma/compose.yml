@@ -1,15 +1,12 @@
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:${KUMA_TAG:-latest}
+    image: louislam/uptime-kuma:${KUMA_TAG:?}
     volumes:
       - ${DATA_DIR:?}/uptime-kuma:/app/data
-      - ${INFRA_DIR:?}/docker/compose/uptime-kuma/health.json:/app/dist/health.json:ro
+      - ./health.json:/app/dist/health.json:ro
     environment:
       - TZ=UTC
       - UMASK=0022
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

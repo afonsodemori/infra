@@ -1,6 +1,6 @@
 services:
   certbot:
-    image: certbot/dns-cloudflare
+    image: certbot/dns-cloudflare:${CERTBOT_VERSION:?}
     environment:
       EMAIL_ADDRESS: ${CERTBOT_EMAIL_ADDRESS:?}
       CLOUDFLARE_API_TOKEN: ${CERTBOT_CLOUDFLARE_API_TOKEN:?}
@@ -8,8 +8,10 @@ services:
     volumes:
       - ${DATA_DIR:?}/letsencrypt/data:/etc/letsencrypt
       - ${DATA_DIR:?}/letsencrypt/logs:/var/log/letsencrypt
-      - ${INFRA_DIR:?}/docker/compose/certbot/entrypoint.sh:/entrypoint.sh:ro
+      - ./entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    security_opt:
+      - no-new-privileges:true
     profiles:
       - ondemand
-    restart: never
+    restart: "no"

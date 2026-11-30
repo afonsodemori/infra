@@ -9,4 +9,6 @@ services:
       TURNSTILE_SECRET: ${AFONSODEV_PREVIEW_API_TURNSTILE_SECRET:?}
       CONTACT_FROM: ${AFONSODEV_PREVIEW_API_CONTACT_FROM:?}
       CONTACT_TO: ${AFONSODEV_PREVIEW_API_CONTACT_TO:?}
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped

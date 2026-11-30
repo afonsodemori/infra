@@ -12,7 +12,7 @@ Service status at: <https://status.afonso.dev>
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox             |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                   |
 
-Every environment also runs nginx, PostgreSQL and (on demand) Certbot.
+Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-level files only list `include:` entries; every service, nginx included, is defined under `docker/compose/`.
 
 ## Setup
 
@@ -26,6 +26,8 @@ Every environment also runs nginx, PostgreSQL and (on demand) Certbot.
    - `SERVER_HOSTNAME` — must match one of the environment names above (e.g. `oci-prod`)
    - `INFRA_DIR`, `DATA_DIR` — host paths for config and data
    - `NGINX_VERSION` — nginx image tag
+   - `CERTBOT_VERSION` — certbot/dns-cloudflare image tag
+   - Image tags for the environment's services (e.g. `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`). None default to `latest`.
    - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION`
 
 3. Create required data directories:
@@ -64,6 +66,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, next to 
 
 | File                                         | Description                                       |
 | -------------------------------------------- | ------------------------------------------------- |
+| `nginx/compose.yml`                          | Nginx reverse proxy (config in `docker/nginx/`)   |
 | `database/compose.yml`                       | PostgreSQL (localhost:5432 only)                  |
 | `jrbaena/compose.production.yml`             | jrbaena.com web app                               |
 | `meteosaucana/compose.production.yml`        | meteosaucana.com web app                          |
