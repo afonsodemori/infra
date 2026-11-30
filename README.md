@@ -12,7 +12,7 @@ Service status at: <https://status.afonso.dev>
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox             |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                   |
 
-Every environment also runs nginx, PostgreSQL, Alloy and (on demand) Certbot.
+Every environment also runs nginx, PostgreSQL and (on demand) Certbot.
 
 ## Setup
 
@@ -60,21 +60,19 @@ make update-nginx-assets      # Generate health.json and 404.html for nginx
 
 ### Services
 
-Each service lives in its own folder under `docker/compose/<service>/`, next to its runtime config files (e.g. `health.json`, `entrypoint.sh`, `config.alloy`):
+Each service lives in its own folder under `docker/compose/<service>/`, next to its runtime config files (e.g. `health.json`, `entrypoint.sh`):
 
 | File                                         | Description                                       |
 | -------------------------------------------- | ------------------------------------------------- |
 | `database/compose.yml`                       | PostgreSQL (localhost:5432 only)                  |
 | `jrbaena/compose.production.yml`             | jrbaena.com web app                               |
 | `meteosaucana/compose.production.yml`        | meteosaucana.com web app                          |
-| `mycrew/compose.{production,preview}.yml`    | MyCrew API (not currently included anywhere)      |
 | `afonsodev/compose.{production,preview}.yml` | afonso.dev web + API                              |
 | `snippetbox/compose.yml`                     | Snippetbox app + temporary MySQL (localhost:3306) |
 | `psono/compose.yml`                          | Psono password manager                            |
 | `vpn/compose.yml`                            | WireGuard Easy VPN                                |
 | `pgadmin/compose.yml`                        | pgAdmin database UI                               |
 | `uptime-kuma/compose.yml`                    | Uptime Kuma monitoring                            |
-| `alloy/compose.yml`                          | Grafana Alloy log collector                       |
 | `certbot/compose.yml`                        | Certbot SSL certificates (`ondemand` profile)     |
 
 To add a new service: create `docker/compose/<service>/compose.yml` (or `compose.<env>.yml` for per-environment variants), then add an `include:` entry to the relevant top-level compose file(s).
@@ -105,7 +103,6 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 
 ### Observability
 
-- **Grafana Alloy** — ships container logs to a Grafana Cloud Loki endpoint
 - **Uptime Kuma** — service uptime monitoring dashboard
 - **Health checks** — `/health.json` served by nginx per server
 

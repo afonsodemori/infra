@@ -15,7 +15,7 @@ case "$cmd" in
     $compose run --rm -T --entrypoint=/bin/sh certbot -c 'chown -R 65532:65532 /etc/letsencrypt'
     make nginx-reload
     ;;
-  new|renew|revoke|delete)
+  revoke|delete)
     make nginx-reload
     ;;
 esac

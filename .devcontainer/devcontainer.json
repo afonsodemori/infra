@@ -15,7 +15,5 @@
         "Anthropic.claude-code"
       ]
     }
-  },
-
-  "postCreateCommand": "bash .devcontainer/install.sh"
+  }
 }

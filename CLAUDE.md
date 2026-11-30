@@ -55,18 +55,18 @@ Each environment has a top-level compose file that wires everything together:
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-preview, pgadmin, snippetbox                     |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                           |
 
-Every environment also includes `database`, `alloy` and `certbot`.
+Every environment also includes `database` and `certbot`.
 
 These files define the `nginx` service directly (with its volume mounts for certs, config, vhosts and generated assets) and use Docker Compose `include:` to pull in individual service definitions from `docker/compose/`.
 
 ### Service Definitions
 
-Each service lives in its own folder under `docker/compose/<service>/`, together with its runtime config files (e.g. `pgadmin/health.json`, `certbot/entrypoint.sh`, `alloy/config.alloy`). Relative paths in a service's compose file resolve against that folder.
+Each service lives in its own folder under `docker/compose/<service>/`, together with its runtime config files (e.g. `pgadmin/health.json` and `certbot/entrypoint.sh`). Relative paths in a service's compose file resolve against that folder.
 
 - `database/compose.yml` — PostgreSQL (host-bound to localhost:5432 only)
-- `{service}/compose.{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana, mycrew). The mycrew files exist but are not currently included by any environment.
+- `{service}/compose.{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana)
 - `snippetbox/compose.yml` — Snippetbox app plus a temporary MySQL container (localhost:3306), pending migration to PostgreSQL
-- `{tool}/compose.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma, alloy)
+- `{tool}/compose.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma)
 
 Certbot uses the `ondemand` profile, so `make up` does not start it. It runs through `bin/certbot.sh`.
 
@@ -94,7 +94,6 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 
 ### Observability
 
-- **Grafana Alloy** — Collects and ships logs to a Loki endpoint
 - **Uptime Kuma** — Service uptime monitoring
 - **Health checks** — `/health.json` served by nginx per server. pgadmin, psono and uptime-kuma also have their own `health.json`.
 
@@ -118,4 +117,3 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `CERTBOT_*` — Cloudflare API token, email and propagation delay for DNS-01 renewal
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`
-- `ALLOY_GRAFANA_*` — Grafana Cloud credentials for log shipping
