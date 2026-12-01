@@ -4,7 +4,18 @@ Step-by-step guides for running the servers. Everything runs by hand on the serv
 
 ## Bootstrap a new server
 
-1. Clone the repo, then `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
+### Before bootstrap
+
+The bootstrap below assumes:
+
+- An `ops` user in the groups `ops sudo users docker`. `bin/setup-host.sh` runs as `ops` (not root) and uses `sudo` where needed. The `docker` group only exists once Docker is installed: on a fresh host, run `bin/setup-host.sh`, then `sudo usermod -aG docker ops` and log in again. The script warns while `ops` isn't in the group.
+- This repo cloned to `$INFRA_DIR` (currently `/fns/infra`), owned by `ops`.
+
+TODO: document the first-time host setup that comes before this (creating `ops`, SSH access, cloning `afonsodemori/infra`).
+
+### Steps
+
+1. In the repo, `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
 2. `bin/setup-host.sh`: host packages, Docker, `/etc/docker/daemon.json` (log rotation), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, and `$DATA_DIR/crontab`. Safe to rerun; rerun it to update wrangler.
 3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 4. Issue certificates (see below), then `make up`.
