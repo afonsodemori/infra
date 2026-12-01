@@ -48,7 +48,7 @@ nginx-reload: update-nginx-assets nginx/test-and-reload
 
 nginx/test-and-reload: require-env
 	@$(COMPOSE) exec nginx nginx -t && \
-	$(COMPOSE) exec nginx nginx -s reload && \
+	$(COMPOSE) --progress quiet kill -s HUP nginx && \
 	echo "Nginx reloaded."
 
 logs: require-env
