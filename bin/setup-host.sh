@@ -9,6 +9,8 @@ set -e
 cd "$(dirname "$0")/.."
 source .env
 
+INFRA_DIR="${INFRA_DIR:?}"
+
 sudo apt update && sudo apt upgrade -y
 
 sudo apt install -y \
@@ -43,18 +45,30 @@ if ! command -v docker >/dev/null; then
   sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 
-# Rotate container logs host-wide (applies to containers created after the restart)
-daemon_json="/etc/docker/daemon.json"
-if [[ ! -f $daemon_json ]]; then
-  echo '{"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}' | sudo tee $daemon_json >/dev/null
-  sudo systemctl restart docker
+if ! id -nG "$USER" | grep -qw docker; then
+  echo "WARNING: $USER is not in the docker group. See docs/operations.md." >&2
 fi
 
+# Rotate container logs host-wide (applies to containers created after the restart).
+# Rewrite and restart only when the repo copy differs from what's installed.
+daemon_json="/etc/docker/daemon.json"
+if ! sudo cmp -s "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"; then
+  sudo install -m 0644 "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"
+  sudo systemctl restart docker
+  echo "Updated $daemon_json and restarted docker."
+fi
+
+# Dotfiles: symlink vimrc so repo changes apply, keep a backup of a local copy
 vimrc_path="$HOME/.vimrc"
-if [[ ! -f $vimrc_path ]]; then
-  home_dir="${INFRA_DIR:?}"
-  sudo cp "$home_dir/config/vimrc" $vimrc_path
-  sudo chown ops:ops $vimrc_path
+if [[ -f $vimrc_path && ! -L $vimrc_path ]]; then
+  mv -v "$vimrc_path" "$vimrc_path.bak"
+fi
+ln -sfn "$INFRA_DIR/config/vimrc" "$vimrc_path"
+
+profile_line="[ -f \"$INFRA_DIR/config/profile\" ] && . \"$INFRA_DIR/config/profile\""
+if ! grep -qxF "$profile_line" "$HOME/.bashrc" 2>/dev/null; then
+  printf '\n%s\n' "$profile_line" >>"$HOME/.bashrc"
+  echo "Added config/profile to ~/.bashrc."
 fi
 
 # Data directories

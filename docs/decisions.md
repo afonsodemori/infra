@@ -4,6 +4,10 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-01 — `setup-host.sh` converges config instead of writing it once
+
+`bin/setup-host.sh` is meant to be rerun. `/etc/docker/daemon.json` is compared with `config/docker-daemon.json` and rewritten (plus a docker restart) only when they differ, so a rerun with no changes doesn't restart containers. `~/.vimrc` is a symlink into the repo (an existing regular file is moved to `~/.vimrc.bak`), and `~/.bashrc` gets one guarded line that sources `config/profile`. Before, both files were only written if missing, so repo changes never reached existing hosts. The script warns, but doesn't `usermod`, if the user isn't in the `docker` group. Group membership is a host prerequisite.
+
 ## 2026-12-01 — Reload nginx with SIGHUP to the master process
 
 `make nginx/test-and-reload` runs `nginx -t`, then `docker compose kill -s HUP nginx`. `nginx -s reload` spawns a helper process that logs a "signal process started" notice to stderr on every reload. Do not switch back. (5607d5d)
