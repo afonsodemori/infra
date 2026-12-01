@@ -4,6 +4,20 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-01 — ephemeral-web deploys through its own script, scoped to its service
+
+`bin/deploy-ephemeral-web.sh` is the SSH forced command for ephemeral-web's Deploy workflow (the app repo can't run anything else on the server).
+
+- It recreates only its service (`up -d --no-deps --wait <service>`), not `make up`. `make up` reconciles every service on the server, so a deploy would also apply unrelated `.env` edits, restart other apps whose config drifted, and reload nginx, which a container swap doesn't need (upstreams resolve at request time).
+- It pulls first and only then writes the tag to `.env`, so a failed pull changes nothing. The tag stays in `.env`, so `make up` and the other targets keep running what was deployed.
+- `.env` holds every secret on the server, so it's rewritten through a temp file + rename with the same mode, never edited halfway. `flock` allows one deploy at a time.
+- The service has a healthcheck (node `fetch` of `/robots.txt`; the image has no curl or wget), so `--wait` means "serving", not just "started". If it doesn't pass within 120s, the script writes the previous tag back and recreates it.
+- It prints no container logs: its output ends up in the app's public Actions log.
+- The deploy key sits in `ops`'s `authorized_keys` with `command=...,restrict`, not on a dedicated user. The `docker` group is root-equivalent, so a separate user isn't a real boundary (the forced command is), and the script has to write `.env`, which `ops` owns.
+- The app's public URLs (`EPHEMERAL_WEB_STAGING_{APP,SHORT,CONTENT}_URL`, passed as `NUXT_PUBLIC_*`) live in `.env` like every other app setting (same as afonsodev-api), required with `:?` in compose.
+- `$DATA_DIR/ephemeral-web-staging` belongs to the container's user (uid 1000, `node`), not to `ops` (uid 1002 on every OCI server), and that's on purpose. Don't chown it to `ops` or run the container as 1002: that would hard-code a host detail and break the app's "runs as node" contract. Anything that needs the data (backups) goes through Docker.
+- The vhost sets `client_max_body_size 100M`: nginx's 1M default would reject file uploads, and 100 MB is Cloudflare's per-request cap anyway.
+
 ## 2026-12-01 — Node is pinned by `NODE_VERSION`, wrangler tracks `@latest`
 
 `bin/setup-host.sh` installs nvm (pinned `NVM_VERSION` in the script), runs `nvm install $NODE_VERSION`, makes it nvm's `default` (which `postgres-backup.sh` relies on under cron) and runs `npm install -g wrangler@latest` on every run. Node majors change runtime behaviour, so they're an explicit `.env` choice. Wrangler is only a CLI for R2 uploads, and staying current avoids API deprecations, so rerunning the script is how it gets updated. npm 11 skips dependency install scripts, so the install passes `--allow-scripts=esbuild,workerd` (wrangler needs both postinstalls). Keep that list exact rather than allowing all scripts. `wrangler login` stays manual because it needs a browser.

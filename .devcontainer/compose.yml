@@ -10,6 +10,7 @@ services:
       - ..:/infra
       - shell-history:/commandhistory
       - claude-config:/home/vscode/.claude
+      # - ../../ephemeral/ephemeral-web:/mnt/ephemeral-web
 
 volumes:
   shell-history:

@@ -130,5 +130,12 @@ fi
 log "Creating data directories..."
 mkdir -p "${DATA_DIR:?}/crontab"
 
+# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data
+case "${SERVER_HOSTNAME:?}" in
+  oci-staging)
+    sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web-staging"
+    ;;
+esac
+
 log "Installing crontab..."
 bin/install-crontab.sh

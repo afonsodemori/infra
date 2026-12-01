@@ -1,6 +1,6 @@
 # Operations
 
-Step-by-step guides for running the servers. Everything runs by hand on the server, from the repo root (`/fns/infra`). There is no CI deploy. Every `make` target and script reads `.env` and picks `compose.$SERVER_HOSTNAME.yml`.
+Step-by-step guides for running the servers. Everything runs by hand on the server, from the repo root (`/fns/infra`). The only CI deploy is ephemeral-web's (see [Deploy ephemeral-web](#deploy-ephemeral-web)). Every `make` target and script reads `.env` and picks `compose.$SERVER_HOSTNAME.yml`.
 
 ## Bootstrap a new server
 
@@ -41,6 +41,32 @@ After editing `config/crontab.$SERVER_HOSTNAME`, run `bin/install-crontab.sh` on
 
 1. Bump the tag in `.env` (and in the `.env.<env>.example` if it's the new baseline).
 2. `make docker/update-images`. This pulls (including the `ondemand` profile), runs the nginx preflight, runs `up -d`, then tests and reloads nginx. If the preflight fails, it aborts and the live nginx stays untouched.
+
+## Deploy ephemeral-web
+
+ephemeral-web's **Deploy** workflow (GitHub Actions) connects over SSH and runs `bin/deploy-ephemeral-web.sh <tag>`. The script validates the tag (production: `main-*` only), pulls `ghcr.io/afonsodemori/ephemeral-web:<tag>`, saves it as `EPHEMERAL_WEB_STAGING_TAG` (`EPHEMERAL_WEB_TAG` in production) in `.env`, recreates only that service and waits for its healthcheck. If the new container doesn't get healthy within 120s, it writes the previous tag back and recreates it. A failed pull changes nothing.
+
+- By hand, on the server: `bin/deploy-ephemeral-web.sh <tag>`.
+- Rollback: deploy the previous tag (the workflow, or the script by hand).
+- Don't bump `EPHEMERAL_WEB_*_TAG` by hand for a deploy: the script is what checks the tag and waits for health.
+
+### One-time setup (oci-staging)
+
+1. Cloudflare: `ephemeral.staging.afonso.dev`, `staging.fns.fyi` and `ephemeralusercontent.staging.demori.xyz` point to the server (proxied, behind Zero Trust). `CERTBOT_CLOUDFLARE_API_TOKEN` needs DNS edit on the `fns.fyi` and `demori.xyz` zones too.
+2. `git pull`, then add the `# ephemeral-web-staging` block from `.env.oci-staging.example` to `.env`: `EPHEMERAL_WEB_STAGING_TAG=<tag>` (any tag from ephemeral-web's **Build image** run), and the public base URLs `EPHEMERAL_WEB_STAGING_APP_URL=https://ephemeral.staging.afonso.dev`, `EPHEMERAL_WEB_STAGING_SHORT_URL=https://staging.fns.fyi`, `EPHEMERAL_WEB_STAGING_CONTENT_URL=https://ephemeralusercontent.staging.demori.xyz`.
+3. `bin/setup-host.sh`: creates `$DATA_DIR/ephemeral-web-staging`, owned by uid 1000 (the image's `node` user).
+4. `bin/certbot.sh new -d ephemeral.staging.afonso.dev -d staging.fns.fyi -d ephemeralusercontent.staging.demori.xyz` (one certificate, named after the first domain).
+5. `ln -s ../sites-available/ephemeral-staging.conf docker/nginx/sites-enabled/`, then `make up`.
+6. Deploy key, one per environment and used for nothing else. On your machine: `ssh-keygen -t ed25519 -N '' -C github-deploy-ephemeral-staging -f ephemeral-staging`. Append the public key to `~ops/.ssh/authorized_keys`, locked to the script:
+
+   ```text
+   command="/fns/infra/bin/deploy-ephemeral-web.sh",restrict ssh-ed25519 AAAA... github-deploy-ephemeral-staging
+   ```
+
+   Then fill ephemeral-web's `staging` GitHub Environment secrets (`DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER=ops`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, see its `docs/deployment.md`) and delete the local private key. The SSH port must be reachable from GitHub-hosted runners.
+7. Test without GitHub: `ssh -i ephemeral-staging ops@<host> <tag>` runs the script, and `ssh -i ephemeral-staging ops@<host>` (no tag) must fail with "Invalid tag".
+
+TODO: `$DATA_DIR/ephemeral-web-staging` (SQLite DB + uploads) isn't backed up yet. Add a cron job (SQLite `.backup`, then the uploads, to R2) once the app actually uses SQLite. Run it through Docker (`docker compose exec`, or a throwaway container with `--user 1000`), not by reading the files as `ops`: the folder belongs to the container's uid 1000, `ops` is uid 1002 on every OCI server, and a SQLite DB in WAL mode can't be copied safely from the host anyway.
 
 ## Certificates
 

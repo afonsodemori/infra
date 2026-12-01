@@ -8,11 +8,11 @@ Runbooks are in [docs/operations.md](docs/operations.md), and the reasons behind
 
 ## Environments
 
-| Compose file              | Target                  | Services                                |
-| ------------------------- | ----------------------- | --------------------------------------- |
-| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono |
-| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox  |
-| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                        |
+| Compose file              | Target                  | Services                                                  |
+| ------------------------- | ----------------------- | --------------------------------------------------------- |
+| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono                   |
+| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, ephemeral-staging, pgadmin, snippetbox |
+| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                          |
 
 Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-level files only list `include:` entries; every service, nginx included, is defined under `docker/compose/`.
 
@@ -68,6 +68,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, next to 
 | `jrbaena/compose.yml`              | jrbaena.com web app                               |
 | `meteosaucana/compose.yml`         | meteosaucana.com web app                          |
 | `afonsodev/compose{,.staging}.yml` | afonso.dev web + API                              |
+| `ephemeral/compose.staging.yml`    | ephemeral-web: short links, pastes, files         |
 | `snippetbox/compose.yml`           | Snippetbox app + temporary MySQL (localhost:3306) |
 | `psono/compose.yml`                | Psono password manager                            |
 | `vpn/compose.yml`                  | WireGuard Easy VPN                                |
@@ -115,6 +116,7 @@ bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload ngi
 bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
 bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
 bin/setup-host.sh                    # Set up the host: packages, Docker, config, node + wrangler, data dirs, crontab
+bin/deploy-ephemeral-web.sh <tag>    # Deploy an ephemeral-web image tag (see docs/operations.md)
 ```
 
 ## Devcontainer Images
