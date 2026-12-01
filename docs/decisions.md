@@ -10,7 +10,7 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 
 ## 2026-12-01 — `setup-host.sh` converges config instead of writing it once
 
-`bin/setup-host.sh` is meant to be rerun. `/etc/docker/daemon.json` is compared with `config/docker-daemon.json` and rewritten (plus a docker restart) only when they differ, so a rerun with no changes doesn't restart containers. `~/.vimrc` is a symlink into the repo (an existing regular file is moved to `~/.vimrc.bak`), and `~/.bashrc` gets one guarded line that sources `config/profile`. Before, both files were only written if missing, so repo changes never reached existing hosts. The script warns, but doesn't `usermod`, if the user isn't in the `docker` group. Group membership is a host prerequisite.
+`bin/setup-host.sh` is meant to be rerun. `/etc/docker/daemon.json` is compared with `config/docker-daemon.json` and rewritten (plus a docker restart) only when they differ, so a rerun with no changes doesn't restart containers. `~/.vimrc` is a symlink into the repo (an existing regular file is moved to `~/.vimrc.bak`), and `~/.bashrc` gets one guarded line that sources `config/profile`. Before, both files were only written if missing, so repo changes never reached existing hosts. The script warns, but doesn't `usermod`, if the user isn't in the `docker` group. Group membership is a host prerequisite. It also installs the crontab by calling `bin/install-crontab.sh`, which stays a separate script for crontab-only changes. On a fresh host the jobs fail (and log) until `make up` and `wrangler login` are done. That was judged better than a bootstrap step that is easy to forget.
 
 ## 2026-12-01 — Reload nginx with SIGHUP to the master process
 

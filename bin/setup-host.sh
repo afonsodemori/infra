@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Set up this host: packages, Docker, config files, node + wrangler and data
-# directories.
+# Set up this host: packages, Docker, config files, node + wrangler, data
+# directories and the crontab.
 # Safe to rerun.
 
 # Exit immediately if a command exits with a non-zero status
@@ -104,10 +104,12 @@ fi
 echo "wrangler $(wrangler --version)"
 
 if wrangler whoami 2>&1 | grep -qi "not authenticated"; then
-  echo "WARNING: wrangler is not logged in. Run 'wrangler login' before installing the crontab." >&2
+  echo "WARNING: wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2." >&2
 fi
 
-# Data directories
+# Data directories (cron jobs log into $DATA_DIR/crontab)
 mkdir -pv "${DATA_DIR:?}/crontab"
+
+bin/install-crontab.sh
 
 echo "Done."

@@ -47,7 +47,7 @@ bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
 bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/setup-host.sh                     # Set up the host: packages, Docker, config, node + wrangler, data dirs
+bin/setup-host.sh                     # Set up the host: packages, Docker, config, node + wrangler, data dirs, crontab
 ```
 
 ## Architecture

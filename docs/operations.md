@@ -16,11 +16,12 @@ TODO: document the first-time host setup that comes before this (creating `ops`,
 ### Steps
 
 1. In the repo, `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
-2. `bin/setup-host.sh`: host packages, Docker, `/etc/docker/daemon.json` (log rotation), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, and `$DATA_DIR/crontab`. Safe to rerun; rerun it to update wrangler.
+2. `bin/setup-host.sh`: host packages, Docker, `/etc/docker/daemon.json` (log rotation), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, `$DATA_DIR/crontab`, and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to `$DATA_DIR/crontab/`.
 3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 4. Issue certificates (see below), then `make up`.
 5. `wrangler login` (once per host; the backups upload to R2 with it).
-6. `bin/install-crontab.sh`: installs `config/crontab.$SERVER_HOSTNAME` (cert renewal + backups).
+
+After editing `config/crontab.$SERVER_HOSTNAME`, run `bin/install-crontab.sh` on its own (or rerun `bin/setup-host.sh`).
 
 ## Add a service
 

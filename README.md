@@ -33,19 +33,13 @@ Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-l
    - Image tags for the environment's services (e.g. `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`). None default to `latest`.
    - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION`
 
-3. Set up the host (packages, Docker, config files, node + wrangler, data directories). Safe to rerun:
+3. Set up the host (packages, Docker, config files, node + wrangler, data directories, and the crontab from `config/crontab.$SERVER_HOSTNAME`). Safe to rerun:
 
    ```bash
    bin/setup-host.sh
    ```
 
-4. Install the crontab for this server (`config/crontab.$SERVER_HOSTNAME`):
-
-   ```bash
-   bin/install-crontab.sh
-   ```
-
-5. Symlink the vhosts this server should serve from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
+4. Symlink the vhosts this server should serve from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 
 ## Common Commands
 
@@ -120,7 +114,7 @@ bin/postgres-restore.sh <timestamp>  # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload nginx
 bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
 bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/setup-host.sh                    # Set up the host: packages, Docker, config, node + wrangler, data dirs
+bin/setup-host.sh                    # Set up the host: packages, Docker, config, node + wrangler, data dirs, crontab
 ```
 
 ## Devcontainer Images

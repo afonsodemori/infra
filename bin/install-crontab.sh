@@ -1,6 +1,8 @@
 #!/bin/bash
 
 set -e
+
+cd "$(dirname "$0")/.."
 source .env
 
 home_dir="${INFRA_DIR:?}"
