@@ -2,6 +2,8 @@
 
 set -e
 
+log() { echo "🤖 $*"; }
+
 cd "$(dirname "$0")/.."
 source .env
 
@@ -10,7 +12,7 @@ hostname="${SERVER_HOSTNAME:?}"
 
 crontab "$home_dir/config/crontab.$hostname"
 
-echo "Installed crontab:"
+log "Installed crontab:"
 crontab -l
 
-echo "Done."
+log "Done."

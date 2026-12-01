@@ -7,10 +7,17 @@
 # Exit immediately if a command exits with a non-zero status
 set -e
 
+# Prefix the script's own messages so they stand out from apt/npm output
+log() { echo "🤖 $*"; }
+warn() { echo "🤖 WARNING: $*" >&2; }
+die() {
+  echo "🤖 ERROR: $*" >&2
+  exit 1
+}
+
 # nvm, dotfiles and group checks are per-user; sudo is used where root is needed
 if [[ $EUID -eq 0 ]]; then
-  echo "Run as the ops user, not root." >&2
-  exit 1
+  die "Run as the ops user, not root."
 fi
 
 NVM_VERSION="v0.41.0"
@@ -21,8 +28,10 @@ source .env
 INFRA_DIR="${INFRA_DIR:?}"
 NODE_VERSION="${NODE_VERSION:?}"
 
+log "Updating apt packages..."
 sudo apt update && sudo apt upgrade -y
 
+log "Installing host packages..."
 sudo apt install -y \
   locales \
   ca-certificates \
@@ -37,10 +46,13 @@ sudo apt install -y \
 
 sudo apt autoremove -y && sudo apt autoclean -y
 
+log "Generating en_US.UTF-8 locale..."
 sudo locale-gen en_US.UTF-8
 
-# Install docker
-if ! command -v docker >/dev/null; then
+if command -v docker >/dev/null; then
+  log "Docker already installed."
+else
+  log "Installing Docker..."
   # See https://docs.docker.com/engine/install/debian/
   sudo install -m 0755 -d /etc/apt/keyrings
   sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
@@ -56,40 +68,48 @@ if ! command -v docker >/dev/null; then
 fi
 
 if ! id -nG "$USER" | grep -qw docker; then
-  echo "WARNING: $USER is not in the docker group. See docs/operations.md." >&2
+  warn "$USER is not in the docker group. See docs/operations.md."
 fi
 
 # Rotate container logs host-wide (applies to containers created after the restart).
 # Rewrite and restart only when the repo copy differs from what's installed.
 daemon_json="/etc/docker/daemon.json"
-if ! sudo cmp -s "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"; then
+if sudo cmp -s "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"; then
+  log "$daemon_json up to date."
+else
+  log "Updating $daemon_json and restarting docker..."
   sudo install -m 0644 "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"
   sudo systemctl restart docker
-  echo "Updated $daemon_json and restarted docker."
 fi
 
 # Dotfiles: symlink vimrc so repo changes apply, keep a backup of a local copy
+log "Linking ~/.vimrc to config/vimrc..."
 vimrc_path="$HOME/.vimrc"
 if [[ -f $vimrc_path && ! -L $vimrc_path ]]; then
-  mv -v "$vimrc_path" "$vimrc_path.bak"
+  mv "$vimrc_path" "$vimrc_path.bak"
+  log "Backed up existing ~/.vimrc to ~/.vimrc.bak."
 fi
 ln -sfn "$INFRA_DIR/config/vimrc" "$vimrc_path"
 
 profile_line="[ -f \"$INFRA_DIR/config/profile\" ] && . \"$INFRA_DIR/config/profile\""
-if ! grep -qxF "$profile_line" "$HOME/.bashrc" 2>/dev/null; then
+if grep -qxF "$profile_line" "$HOME/.bashrc" 2>/dev/null; then
+  log "config/profile already sourced from ~/.bashrc."
+else
   printf '\n%s\n' "$profile_line" >>"$HOME/.bashrc"
-  echo "Added config/profile to ~/.bashrc."
+  log "Added config/profile to ~/.bashrc."
 fi
 
 # Node (via nvm) + wrangler, used by bin/postgres-backup.sh to upload to R2.
 # The nvm installer adds its loader to ~/.bashrc.
 export NVM_DIR="$HOME/.nvm"
 if [[ ! -s $NVM_DIR/nvm.sh ]]; then
+  log "Installing nvm $NVM_VERSION..."
   curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | bash
 fi
 
 # nvm isn't compatible with `set -e`. postgres-backup.sh uses nvm's `default` alias.
 # npm 11 skips dependency install scripts by default; wrangler needs these two.
+log "Installing node $NODE_VERSION and wrangler@latest..."
 set +e
 source "$NVM_DIR/nvm.sh"
 nvm install "$NODE_VERSION" &&
@@ -98,18 +118,17 @@ nvm install "$NODE_VERSION" &&
 rc=$?
 set -e
 if [[ $rc -ne 0 ]]; then
-  echo "ERROR: installing node $NODE_VERSION or wrangler failed." >&2
-  exit 1
+  die "Installing node $NODE_VERSION or wrangler failed."
 fi
-echo "wrangler $(wrangler --version)"
+log "wrangler $(wrangler --version)"
 
 if wrangler whoami 2>&1 | grep -qi "not authenticated"; then
-  echo "WARNING: wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2." >&2
+  warn "wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2."
 fi
 
-# Data directories (cron jobs log into $DATA_DIR/crontab)
-mkdir -pv "${DATA_DIR:?}/crontab"
+# Cron jobs log into $DATA_DIR/crontab
+log "Creating data directories..."
+mkdir -p "${DATA_DIR:?}/crontab"
 
+log "Installing crontab..."
 bin/install-crontab.sh
-
-echo "Done."
