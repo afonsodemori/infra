@@ -4,6 +4,8 @@ Infrastructure-as-code for managing a multi-service production environment using
 
 Service status at: <https://status.afonso.dev>
 
+Runbooks are in [docs/operations.md](docs/operations.md), and the reasons behind non-obvious choices are in [docs/decisions.md](docs/decisions.md).
+
 ## Environments
 
 | Compose file              | Target                  | Services                                |

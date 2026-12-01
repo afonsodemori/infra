@@ -6,6 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Infrastructure-as-code repository for managing a multi-service production environment using Docker Compose and Nginx as a reverse proxy. Supports multiple deployment targets (Oracle Cloud) with shared service definitions.
 
+## Docs
+
+- [docs/operations.md](docs/operations.md): runbooks (bootstrap a server, add a service or vhost, update images, certificates, backup/restore)
+- [docs/decisions.md](docs/decisions.md): decision log, i.e. why things are the way they are. Read it before changing something that looks odd
+- [CLAUDE.md](CLAUDE.md): project rules and conventions
+
+When you make a non-obvious choice someone could undo by mistake, add an entry to `docs/decisions.md` in the same commit.
+
 ## Common Commands
 
 All commands require `SERVER_HOSTNAME` to be set in `.env` (e.g., `oci-prod`, `oci-staging`, `oci-labs`). The Makefile selects `compose.$(SERVER_HOSTNAME).yml` automatically.
@@ -73,7 +81,7 @@ Certbot uses the `ondemand` profile, so `make up` does not start it. It runs thr
 
 Every long-running service sets `security_opt: [no-new-privileges:true]`, except pgadmin (its entrypoint needs sudo). Image tags come from required env vars (`${X:?}`), never `latest`. Log rotation is set host-wide in `/etc/docker/daemon.json` (written by `bin/install-packages.sh`), not per service.
 
-Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s).
+Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s). Full steps are in [docs/operations.md](docs/operations.md).
 
 ### Nginx Reverse Proxy
 
@@ -89,7 +97,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 
 To add a new vhost: create in `sites-available/`, symlink in `sites-enabled/` on the server, run `make nginx-reload`.
 
-Proxy to containers via a variable (`set $upstream http://<service>:<port>; proxy_pass $upstream;`), not a literal `proxy_pass http://<service>:<port>;`. With a variable, nginx re-resolves the name at request time through the `resolver` in `nginx.conf` (Docker DNS, `127.0.0.11`), so it doesn't keep stale IPs after a container is recreated or fail to start when an upstream is down. Passing a variable also changes how nginx handles a URI path in `proxy_pass`, so keep upstreams as bare `http://host:port`.
+Proxy to containers via a variable (`set $upstream http://<service>:<port>; proxy_pass $upstream;`), not a literal `proxy_pass http://<service>:<port>;`, and keep upstreams as bare `http://host:port` (no URI path). Why: see the 2026-11-28 entry in [docs/decisions.md](docs/decisions.md).
 
 ### SSL Certificates
 

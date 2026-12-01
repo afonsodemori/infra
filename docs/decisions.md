@@ -1,0 +1,82 @@
+# Decision log
+
+Non-obvious choices and why they were made, newest first. Read this before "fixing" something that looks odd; it may be deliberate. Add an entry when you make a choice someone could reasonably undo by mistake.
+
+Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
+
+## 2026-12-01 — Reload nginx with SIGHUP to the master process
+
+`make nginx/test-and-reload` runs `nginx -t`, then `docker compose kill -s HUP nginx`. `nginx -s reload` spawns a helper process that logs a "signal process started" notice to stderr on every reload. Do not switch back. (5607d5d)
+
+## 2026-12-01 — Service names are `<app>-<component>[-<env>]`, no production suffix
+
+E.g. `afonsodev-api`, `afonsodev-api-staging`, `jrbaena-web`. Production compose files are `compose.yml`, and other environments use `compose.<env>.yml`. Env vars follow the same rule (`AFONSODEV_API_TAG`, `AFONSODEV_API_STAGING_TAG`). (676aab4)
+
+## 2026-11-30 — pgadmin does not set `no-new-privileges`
+
+Its entrypoint needs sudo to bind port 80. It is the only long-running service without it. (f44cf69)
+
+## 2026-11-30 — Hardening and pinning baseline
+
+- Every long-running service sets `security_opt: [no-new-privileges:true]`.
+- Image tags come from required env vars (`${X:?}`), never `latest`, so `docker/update-images` only changes what `.env` says.
+- Container log rotation is set host-wide in `/etc/docker/daemon.json` (by `bin/install-packages.sh`), not per service.
+- PostgreSQL has a `pg_isready` healthcheck. Clients use `depends_on: condition: service_healthy`.
+
+(eded3c6)
+
+## 2026-11-30 — nginx is one shared service; top-level compose files are include-only
+
+`docker/compose/nginx/compose.yml` is shared by all environments. `compose.<env>.yml` only lists `include:` entries. nginx has no `depends_on` on its upstreams (see request-time resolution below). In labs, vpn joins the `default` network so nginx doesn't need to join `wg`. (eded3c6)
+
+## 2026-11-30 — One folder per service under `docker/compose/`
+
+Each service's compose file sits next to its runtime config (health.json, entrypoint.sh), and relative mount paths resolve against that folder. The same commit renamed `docker/registry` to `docker/images` and `bin/create-server-health-check.sh` to `bin/update-nginx-assets.sh`. (3d82b98)
+
+## 2026-11-30 — afonsodev "preview" environment renamed to "staging"
+
+To match the oci-staging environment. The domain is now `api.staging.afonso.dev`. (162de34)
+
+## 2026-11-30 — Host paths moved from `/home/ops` to `/fns`
+
+Crontabs use `/fns/infra` and `/fns/data`. (1383d2b) Note: `bin/postgres-backup.sh` still hardcodes a `/home/ops/.nvm/...` PATH for wrangler.
+
+## 2026-11-28 — nginx resolves upstreams at request time
+
+`proxy_pass` takes a variable (`set $upstream http://<service>:<port>; proxy_pass $upstream;`) and uses Docker's resolver (`127.0.0.11`, 10s cache). A literal hostname is resolved once at startup: a recreated container got a new IP, giving "113: Host is unreachable" until the next reload, and nginx refused to start if an upstream was down. Keep upstreams as bare `http://host:port`, because a URI path behaves differently when `proxy_pass` takes a variable. (9064aee)
+
+## 2026-11-28 — Non-root nginx image (`dhi.io/nginx`), writable `/run`, and a preflight
+
+The image runs as non-root (UID 65532), so `/run` is a tmpfs with mode 1777. Otherwise nginx can't write its pid file and crash-loops. `make docker/update-images` runs `make nginx/preflight` first. The preflight starts a throwaway nginx from the pulled image, and a broken image never replaces the live proxy. This is also why `bin/certbot.sh` chowns `/etc/letsencrypt` to 65532 after `new`/`renew`. (7097507)
+
+## 2026-11-28 — ion-vps decommissioned
+
+Its services (afonsodev, psono, jrbaena, meteosaucana) moved to oci-prod during 2026-03/04. Its config was then removed. (91617c5; moves in 0a0e98f, ba99019, efe73a3)
+
+## 2026-11-28 — Grafana Alloy removed
+
+Reason not recorded. (dea6aca)
+
+## 2026-11-24 — Image pulls include the `ondemand` profile
+
+Otherwise certbot (profile `ondemand`, not started by `make up`) is never updated. (0801098)
+
+## 2026-06-13 — Devcontainer uses Docker-in-Docker instead of Docker-outside-of-Docker
+
+Reason not recorded. (95aad63)
+
+## 2026-06-05 — snippetbox runs its own temporary MySQL
+
+The MySQL container (localhost:3306) is temporary, pending migration to the shared PostgreSQL. (3f4af73)
+
+## 2026-04-14 — PostgreSQL backups go offsite to Cloudflare R2 via wrangler
+
+`bin/postgres-backup.sh` dumps globals and each database into `<timestamp>.tgz`. It uploads the archive to R2 with `wrangler r2 object put` and prunes local archives older than `PG_BACKUP_RETENTION_DAYS`. This replaced the earlier rsync-based scripts. (1e680c9, .tgz restore fixed in f81fe71)
+
+## 2026-03-29 — Self-hosted Grafana, Prometheus and cAdvisor removed
+
+Reason not recorded. Monitoring is now Uptime Kuma plus per-server `/health.json`. (b1aee54)
+
+## 2026-03-28 — nginx vhosts use `sites-available/` + per-server `sites-enabled/` symlinks
+
+`sites-enabled/` is mounted as `conf.d`, and its contents are git-ignored. Each server enables only its own vhosts. (4cb06cc, 7260cca)

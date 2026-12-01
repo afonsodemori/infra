@@ -1,0 +1,52 @@
+# Operations
+
+Step-by-step guides for running the servers. Everything runs by hand on the server, from the repo root (`/fns/infra`). There is no CI deploy. Every `make` target and script reads `.env` and picks `compose.$SERVER_HOSTNAME.yml`.
+
+## Bootstrap a new server
+
+1. Clone the repo, then `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`).
+2. `bin/install-packages.sh`: host packages, plus `/etc/docker/daemon.json` (log rotation).
+3. `bin/install-data-dirs.sh`: creates `$DATA_DIR/crontab`.
+4. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
+5. Issue certificates (see below), then `make up`.
+6. `bin/install-crontab.sh`: installs `config/crontab.$SERVER_HOSTNAME` (cert renewal + backups).
+
+## Add a service
+
+1. Create `docker/compose/<service>/compose.yml` (production) or `compose.<env>.yml`. Follow the conventions in [CLAUDE.md](../CLAUDE.md): `<app>-<component>[-<env>]` naming, a pinned tag from a required env var (`${X:?}`), `security_opt: [no-new-privileges:true]`, and `depends_on: database: condition: service_healthy` if it uses PostgreSQL.
+2. Add an `include:` entry to the relevant `compose.<env>.yml` files, and add the new env vars to the matching `.env.<env>.example`.
+3. If it needs a public hostname, add a vhost (below).
+4. `make up`.
+
+## Add a vhost
+
+1. Create `docker/nginx/sites-available/<name>.conf`. Proxy through a variable: `set $upstream http://<service>:<port>; proxy_pass $upstream;` (see [decisions.md](decisions.md)). Include `snippets/ssl-common.conf` and `snippets/proxy.conf`.
+2. Issue the certificate: `bin/certbot.sh new -d <domain>`.
+3. On the server: `ln -s ../sites-available/<name>.conf docker/nginx/sites-enabled/`.
+4. `make nginx-reload` (runs `nginx -t` before reloading).
+
+## Update images
+
+1. Bump the tag in `.env` (and in the `.env.<env>.example` if it's the new baseline).
+2. `make docker/update-images`. This pulls (including the `ondemand` profile), runs the nginx preflight, runs `up -d`, then tests and reloads nginx. If the preflight fails, it aborts and the live nginx stays untouched.
+
+## Certificates
+
+Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `new -d <domain> [-d ...]`, `renew`, `revoke -d <domain>`, `delete`, `certificates`. After `new`/`renew` it chowns the certs to the nginx UID (65532). After `new`/`renew`/`revoke`/`delete` it runs `make nginx-reload`. Renewal runs weekly from the crontab, and logs go to `$DATA_DIR/crontab/certbot.log`.
+
+## Backups and restore
+
+- Backups: `bin/postgres-backup.sh` runs every 6 hours from cron. It writes `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`, uploads it to R2 as `backup/<timestamp>_postgres_<server>.tgz` and keeps local copies for `PG_BACKUP_RETENTION_DAYS`.
+- Restore: `bin/postgres-restore.sh <timestamp>`. This takes `<timestamp>.tgz` or an extracted `<timestamp>/` dir in the backup dir. If you restore from R2, download the archive into the backup dir first.
+
+## Day to day
+
+```bash
+make logs                  # follow all logs
+make down / make up        # stop / start everything
+make docker/force-recreate # recreate all containers
+```
+
+## Devcontainer images
+
+Built in GitHub Actions (`.github/workflows/devcontainers.yml`, manual trigger), or locally with `make devcontainers/<image>/build` (push) or `build-local`. See [docker/images/devcontainers/README.md](../docker/images/devcontainers/README.md).
