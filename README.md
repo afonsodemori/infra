@@ -32,10 +32,10 @@ Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-l
    - Image tags for the environment's services (e.g. `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`). None default to `latest`.
    - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION`
 
-3. Create required data directories:
+3. Set up the host (packages, Docker, config files, data directories). Safe to rerun:
 
    ```bash
-   bin/install-data-dirs.sh
+   bin/setup-host.sh
    ```
 
 4. Install the crontab for this server (`config/crontab.$SERVER_HOSTNAME`):
@@ -119,8 +119,7 @@ bin/postgres-restore.sh <timestamp>  # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload nginx
 bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
 bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/install-data-dirs.sh             # Create required host data directories
-bin/install-packages.sh              # Install required host packages
+bin/setup-host.sh                    # Set up the host: packages, Docker, config, data dirs
 ```
 
 ## Devcontainer Images

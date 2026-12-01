@@ -47,8 +47,7 @@ bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
 bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/install-data-dirs.sh              # Create required data directories
-bin/install-packages.sh               # Install host packages
+bin/setup-host.sh                     # Set up the host: packages, Docker, config, data dirs
 ```
 
 ## Architecture
@@ -79,7 +78,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, together
 
 Certbot uses the `ondemand` profile, so `make up` does not start it. It runs through `bin/certbot.sh`.
 
-Every long-running service sets `security_opt: [no-new-privileges:true]`, except pgadmin (its entrypoint needs sudo). Image tags come from required env vars (`${X:?}`), never `latest`. Log rotation is set host-wide in `/etc/docker/daemon.json` (written by `bin/install-packages.sh`), not per service.
+Every long-running service sets `security_opt: [no-new-privileges:true]`, except pgadmin (its entrypoint needs sudo). Image tags come from required env vars (`${X:?}`), never `latest`. Log rotation is set host-wide in `/etc/docker/daemon.json` (written by `bin/setup-host.sh`), not per service.
 
 Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s). Full steps are in [docs/operations.md](docs/operations.md).
 

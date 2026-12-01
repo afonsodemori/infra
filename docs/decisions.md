@@ -20,7 +20,7 @@ Its entrypoint needs sudo to bind port 80. It is the only long-running service w
 
 - Every long-running service sets `security_opt: [no-new-privileges:true]`.
 - Image tags come from required env vars (`${X:?}`), never `latest`, so `docker/update-images` only changes what `.env` says.
-- Container log rotation is set host-wide in `/etc/docker/daemon.json` (by `bin/install-packages.sh`), not per service.
+- Container log rotation is set host-wide in `/etc/docker/daemon.json` (by `bin/setup-host.sh`), not per service.
 - PostgreSQL has a `pg_isready` healthcheck. Clients use `depends_on: condition: service_healthy`.
 
 (eded3c6)

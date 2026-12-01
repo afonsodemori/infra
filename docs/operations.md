@@ -5,11 +5,10 @@ Step-by-step guides for running the servers. Everything runs by hand on the serv
 ## Bootstrap a new server
 
 1. Clone the repo, then `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`).
-2. `bin/install-packages.sh`: host packages, plus `/etc/docker/daemon.json` (log rotation).
-3. `bin/install-data-dirs.sh`: creates `$DATA_DIR/crontab`.
-4. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
-5. Issue certificates (see below), then `make up`.
-6. `bin/install-crontab.sh`: installs `config/crontab.$SERVER_HOSTNAME` (cert renewal + backups).
+2. `bin/setup-host.sh`: host packages, Docker, `/etc/docker/daemon.json` (log rotation), `~/.vimrc` and `$DATA_DIR/crontab`. Safe to rerun.
+3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
+4. Issue certificates (see below), then `make up`.
+5. `bin/install-crontab.sh`: installs `config/crontab.$SERVER_HOSTNAME` (cert renewal + backups).
 
 ## Add a service
 

@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# Set up this host: packages, Docker, config files and data directories.
+# Safe to rerun.
+
 # Exit immediately if a command exits with a non-zero status
 set -e
 
@@ -53,5 +56,8 @@ if [[ ! -f $vimrc_path ]]; then
   sudo cp "$home_dir/config/vimrc" $vimrc_path
   sudo chown ops:ops $vimrc_path
 fi
+
+# Data directories
+mkdir -pv "${DATA_DIR:?}/crontab"
 
 echo "Done."
