@@ -1,15 +1,25 @@
 #!/bin/bash
 
-# Set up this host: packages, Docker, config files and data directories.
+# Set up this host: packages, Docker, config files, node + wrangler and data
+# directories.
 # Safe to rerun.
 
 # Exit immediately if a command exits with a non-zero status
 set -e
 
+# nvm, dotfiles and group checks are per-user; sudo is used where root is needed
+if [[ $EUID -eq 0 ]]; then
+  echo "Run as the ops user, not root." >&2
+  exit 1
+fi
+
+NVM_VERSION="v0.41.0"
+
 cd "$(dirname "$0")/.."
 source .env
 
 INFRA_DIR="${INFRA_DIR:?}"
+NODE_VERSION="${NODE_VERSION:?}"
 
 sudo apt update && sudo apt upgrade -y
 
@@ -69,6 +79,32 @@ profile_line="[ -f \"$INFRA_DIR/config/profile\" ] && . \"$INFRA_DIR/config/prof
 if ! grep -qxF "$profile_line" "$HOME/.bashrc" 2>/dev/null; then
   printf '\n%s\n' "$profile_line" >>"$HOME/.bashrc"
   echo "Added config/profile to ~/.bashrc."
+fi
+
+# Node (via nvm) + wrangler, used by bin/postgres-backup.sh to upload to R2.
+# The nvm installer adds its loader to ~/.bashrc.
+export NVM_DIR="$HOME/.nvm"
+if [[ ! -s $NVM_DIR/nvm.sh ]]; then
+  curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | bash
+fi
+
+# nvm isn't compatible with `set -e`. postgres-backup.sh uses nvm's `default` alias.
+# npm 11 skips dependency install scripts by default; wrangler needs these two.
+set +e
+source "$NVM_DIR/nvm.sh"
+nvm install "$NODE_VERSION" &&
+  nvm alias default "$NODE_VERSION" &&
+  npm install -g wrangler@latest --allow-scripts=esbuild,workerd
+rc=$?
+set -e
+if [[ $rc -ne 0 ]]; then
+  echo "ERROR: installing node $NODE_VERSION or wrangler failed." >&2
+  exit 1
+fi
+echo "wrangler $(wrangler --version)"
+
+if wrangler whoami 2>&1 | grep -qi "not authenticated"; then
+  echo "WARNING: wrangler is not logged in. Run 'wrangler login' before installing the crontab." >&2
 fi
 
 # Data directories

@@ -47,7 +47,7 @@ bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
 bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/setup-host.sh                     # Set up the host: packages, Docker, config, data dirs
+bin/setup-host.sh                     # Set up the host: packages, Docker, config, node + wrangler, data dirs
 ```
 
 ## Architecture
@@ -127,4 +127,5 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `CERTBOT_*` — Image version, Cloudflare API token, email and propagation delay for DNS-01 renewal
 - `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG` — Required image tags for psono, uptime-kuma and wg-easy
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
+- `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`

@@ -4,6 +4,10 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-01 — Node is pinned by `NODE_VERSION`, wrangler tracks `@latest`
+
+`bin/setup-host.sh` installs nvm (pinned `NVM_VERSION` in the script), runs `nvm install $NODE_VERSION`, makes it nvm's `default` (which `postgres-backup.sh` relies on under cron) and runs `npm install -g wrangler@latest` on every run. Node majors change runtime behaviour, so they're an explicit `.env` choice. Wrangler is only a CLI for R2 uploads, and staying current avoids API deprecations, so rerunning the script is how it gets updated. npm 11 skips dependency install scripts, so the install passes `--allow-scripts=esbuild,workerd` (wrangler needs both postinstalls). Keep that list exact rather than allowing all scripts. `wrangler login` stays manual because it needs a browser.
+
 ## 2026-12-01 — `setup-host.sh` converges config instead of writing it once
 
 `bin/setup-host.sh` is meant to be rerun. `/etc/docker/daemon.json` is compared with `config/docker-daemon.json` and rewritten (plus a docker restart) only when they differ, so a rerun with no changes doesn't restart containers. `~/.vimrc` is a symlink into the repo (an existing regular file is moved to `~/.vimrc.bak`), and `~/.bashrc` gets one guarded line that sources `config/profile`. Before, both files were only written if missing, so repo changes never reached existing hosts. The script warns, but doesn't `usermod`, if the user isn't in the `docker` group. Group membership is a host prerequisite.

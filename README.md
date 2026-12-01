@@ -27,12 +27,13 @@ Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-l
 2. Fill in the required values in `.env`. At minimum:
    - `SERVER_HOSTNAME` — must match one of the environment names above (e.g. `oci-prod`)
    - `INFRA_DIR`, `DATA_DIR` — host paths for config and data
+   - `NODE_VERSION` — Node major for wrangler (e.g. `24`), installed by `bin/setup-host.sh`
    - `NGINX_VERSION` — nginx image tag
    - `CERTBOT_VERSION` — certbot/dns-cloudflare image tag
    - Image tags for the environment's services (e.g. `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`). None default to `latest`.
    - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION`
 
-3. Set up the host (packages, Docker, config files, data directories). Safe to rerun:
+3. Set up the host (packages, Docker, config files, node + wrangler, data directories). Safe to rerun:
 
    ```bash
    bin/setup-host.sh
@@ -119,7 +120,7 @@ bin/postgres-restore.sh <timestamp>  # Restore a PostgreSQL backup
 bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload nginx
 bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
 bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/setup-host.sh                    # Set up the host: packages, Docker, config, data dirs
+bin/setup-host.sh                    # Set up the host: packages, Docker, config, node + wrangler, data dirs
 ```
 
 ## Devcontainer Images
