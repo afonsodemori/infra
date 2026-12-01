@@ -39,7 +39,11 @@ To match the oci-staging environment. The domain is now `api.staging.afonso.dev`
 
 ## 2026-11-30 — Host paths moved from `/home/ops` to `/fns`
 
-Crontabs use `/fns/infra` and `/fns/data`. (1383d2b) Note: `bin/postgres-backup.sh` still hardcodes a `/home/ops/.nvm/...` PATH for wrangler.
+Crontabs use `/fns/infra` and `/fns/data`. (1383d2b)
+
+## 2026-12-01 — `postgres-backup.sh` finds wrangler through nvm, not a hardcoded path
+
+The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz`, skips the retention prune and exits 1.
 
 ## 2026-11-28 — nginx resolves upstreams at request time
 

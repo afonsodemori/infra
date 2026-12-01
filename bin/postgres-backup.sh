@@ -3,8 +3,17 @@
 set -Eeuo pipefail
 source .env
 
-# TODO: find a better way to ensure the correct node version is used for wrangler without relying on hardcoded paths
-export PATH="/home/ops/.nvm/versions/node/v24.14.1/bin:${PATH}"
+# cron runs with a minimal PATH, so wrangler (installed via nvm) isn't found.
+# Load nvm and its default node version instead of hardcoding a path.
+if ! command -v wrangler >/dev/null 2>&1; then
+  export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
+  if [[ -s "${NVM_DIR}/nvm.sh" ]]; then
+    # nvm.sh isn't compatible with `set -eu`
+    set +eu
+    source "${NVM_DIR}/nvm.sh"
+    set -eu
+  fi
+fi
 
 server_hostname="${SERVER_HOSTNAME:?}"
 compose_service="${PG_BACKUP_COMPOSE_SERVICE:-postgres}"
@@ -60,6 +69,10 @@ log "Backup complete: ${backup_dir}/${timestamp}.tgz"
 
 # ---- Upload to R2 ----
 r2_key="backup/${timestamp}_postgres_${server_hostname}.tgz"
+if ! command -v wrangler >/dev/null 2>&1; then
+  log "ERROR: wrangler not found (looked in PATH and ${NVM_DIR:-~/.nvm}). Local backup kept, not uploaded to R2."
+  exit 1
+fi
 log "Uploading to R2: ${r2_key}"
 wrangler r2 object put --remote "${r2_key}" --file "${backup_dir}/${timestamp}.tgz"
 
