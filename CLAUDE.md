@@ -49,11 +49,11 @@ bin/install-packages.sh               # Install host packages
 
 Each environment has a top-level compose file that wires everything together:
 
-| File                      | Environment             | Included services                                          |
-| ------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev-production, jrbaena, meteosaucana, psono         |
-| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox                     |
-| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                           |
+| File                      | Environment             | Included services                       |
+| ------------------------- | ----------------------- | --------------------------------------- |
+| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono |
+| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox  |
+| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                        |
 
 Every environment also includes `nginx`, `database` and `certbot`.
 
@@ -65,7 +65,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, together
 
 - `nginx/compose.yml` — Nginx reverse proxy, shared by all environments (its config lives in `docker/nginx/`)
 - `database/compose.yml` — PostgreSQL (host-bound to localhost:5432 only), with a `pg_isready` healthcheck. Its clients use `depends_on` with `condition: service_healthy`
-- `{service}/compose.{env}.yml` — Application services (afonsodev, jrbaena, meteosaucana)
+- `{service}/compose.yml` (production) and `{service}/compose.{env}.yml` (other environments) — Application services (afonsodev, jrbaena, meteosaucana). Service names follow `<app>-<component>[-<env>]`, with no suffix for production (e.g. `afonsodev-api`, `afonsodev-api-staging`)
 - `snippetbox/compose.yml` — Snippetbox app plus a temporary MySQL container (localhost:3306), pending migration to PostgreSQL
 - `{tool}/compose.yml` — Tools (psono, certbot, pgadmin, vpn, uptime-kuma)
 

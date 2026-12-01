@@ -6,11 +6,11 @@ Service status at: <https://status.afonso.dev>
 
 ## Environments
 
-| Compose file              | Target                  | Services                                           |
-| ------------------------- | ----------------------- | -------------------------------------------------- |
-| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev-production, jrbaena, meteosaucana, psono |
-| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox             |
-| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                   |
+| Compose file              | Target                  | Services                                |
+| ------------------------- | ----------------------- | --------------------------------------- |
+| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono |
+| `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, pgadmin, snippetbox  |
+| `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                        |
 
 Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-level files only list `include:` entries; every service, nginx included, is defined under `docker/compose/`.
 
@@ -64,19 +64,19 @@ make update-nginx-assets      # Generate health.json and 404.html for nginx
 
 Each service lives in its own folder under `docker/compose/<service>/`, next to its runtime config files (e.g. `health.json`, `entrypoint.sh`):
 
-| File                                         | Description                                       |
-| -------------------------------------------- | ------------------------------------------------- |
-| `nginx/compose.yml`                          | Nginx reverse proxy (config in `docker/nginx/`)   |
-| `database/compose.yml`                       | PostgreSQL (localhost:5432 only)                  |
-| `jrbaena/compose.production.yml`             | jrbaena.com web app                               |
-| `meteosaucana/compose.production.yml`        | meteosaucana.com web app                          |
-| `afonsodev/compose.{production,staging}.yml` | afonso.dev web + API                              |
-| `snippetbox/compose.yml`                     | Snippetbox app + temporary MySQL (localhost:3306) |
-| `psono/compose.yml`                          | Psono password manager                            |
-| `vpn/compose.yml`                            | WireGuard Easy VPN                                |
-| `pgadmin/compose.yml`                        | pgAdmin database UI                               |
-| `uptime-kuma/compose.yml`                    | Uptime Kuma monitoring                            |
-| `certbot/compose.yml`                        | Certbot SSL certificates (`ondemand` profile)     |
+| File                               | Description                                       |
+| ---------------------------------- | ------------------------------------------------- |
+| `nginx/compose.yml`                | Nginx reverse proxy (config in `docker/nginx/`)   |
+| `database/compose.yml`             | PostgreSQL (localhost:5432 only)                  |
+| `jrbaena/compose.yml`              | jrbaena.com web app                               |
+| `meteosaucana/compose.yml`         | meteosaucana.com web app                          |
+| `afonsodev/compose{,.staging}.yml` | afonso.dev web + API                              |
+| `snippetbox/compose.yml`           | Snippetbox app + temporary MySQL (localhost:3306) |
+| `psono/compose.yml`                | Psono password manager                            |
+| `vpn/compose.yml`                  | WireGuard Easy VPN                                |
+| `pgadmin/compose.yml`              | pgAdmin database UI                               |
+| `uptime-kuma/compose.yml`          | Uptime Kuma monitoring                            |
+| `certbot/compose.yml`              | Certbot SSL certificates (`ondemand` profile)     |
 
 To add a new service: create `docker/compose/<service>/compose.yml` (or `compose.<env>.yml` for per-environment variants), then add an `include:` entry to the relevant top-level compose file(s).
 
