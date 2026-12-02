@@ -129,6 +129,7 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG` — Required image tags for psono, uptime-kuma and wg-easy
 - `EPHEMERAL_WEB_STAGING_TAG` — ephemeral-web image tag. `bin/deploy-ephemeral-web.sh` rewrites it on each deploy, so don't bump it by hand
 - `EPHEMERAL_WEB_STAGING_{APP,SHORT,CONTENT}_URL` — ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
+- `EPHEMERAL_WEB_STAGING_{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`
