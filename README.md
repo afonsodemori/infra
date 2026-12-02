@@ -10,7 +10,7 @@ Runbooks are in [docs/operations.md](docs/operations.md), and the reasons behind
 
 | Compose file              | Target                  | Services                                                  |
 | ------------------------- | ----------------------- | --------------------------------------------------------- |
-| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono                   |
+| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, ephemeral, jrbaena, meteosaucana, psono        |
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, ephemeral-staging, pgadmin, snippetbox |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                          |
 
@@ -68,7 +68,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, next to 
 | `jrbaena/compose.yml`              | jrbaena.com web app                               |
 | `meteosaucana/compose.yml`         | meteosaucana.com web app                          |
 | `afonsodev/compose{,.staging}.yml` | afonso.dev web + API                              |
-| `ephemeral/compose.staging.yml`    | ephemeral-web: short links, pastes, files         |
+| `ephemeral/compose{,.staging}.yml` | ephemeral-web: short links, pastes, files         |
 | `snippetbox/compose.yml`           | Snippetbox app + temporary MySQL (localhost:3306) |
 | `psono/compose.yml`                | Psono password manager                            |
 | `vpn/compose.yml`                  | WireGuard Easy VPN                                |

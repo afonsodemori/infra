@@ -5,6 +5,7 @@ include:
   - path: ./docker/compose/database/compose.yml
   # Application services
   - path: ./docker/compose/afonsodev/compose.yml
+  - path: ./docker/compose/ephemeral/compose.yml
   - path: ./docker/compose/jrbaena/compose.yml
   - path: ./docker/compose/meteosaucana/compose.yml
   - path: ./docker/compose/psono/compose.yml

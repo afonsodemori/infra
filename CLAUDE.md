@@ -59,7 +59,7 @@ Each environment has a top-level compose file that wires everything together:
 
 | File                      | Environment             | Included services                                         |
 | ------------------------- | ----------------------- | --------------------------------------------------------- |
-| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, jrbaena, meteosaucana, psono                   |
+| `compose.oci-prod.yml`    | Oracle Cloud Production | afonsodev, ephemeral, jrbaena, meteosaucana, psono        |
 | `compose.oci-staging.yml` | Oracle Cloud Staging    | afonsodev-staging, ephemeral-staging, pgadmin, snippetbox |
 | `compose.oci-labs.yml`    | Oracle Cloud Labs       | uptime-kuma, vpn                                          |
 
@@ -127,9 +127,9 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `NGINX_VERSION` — Nginx container image tag
 - `CERTBOT_*` — Image version, Cloudflare API token, email and propagation delay for DNS-01 renewal
 - `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG` — Required image tags for psono, uptime-kuma and wg-easy
-- `EPHEMERAL_WEB_STAGING_TAG` — ephemeral-web image tag. `bin/deploy-ephemeral-web.sh` rewrites it on each deploy, so don't bump it by hand
-- `EPHEMERAL_WEB_STAGING_{APP,SHORT,CONTENT}_URL` — ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
-- `EPHEMERAL_WEB_STAGING_{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`
+- `EPHEMERAL_WEB_[STAGING_]TAG` — ephemeral-web image tag (`STAGING_` on oci-staging only, same for the variables below). `bin/deploy-ephemeral-web.sh` rewrites it on each deploy, so don't bump it by hand
+- `EPHEMERAL_WEB_[STAGING_]{APP,SHORT,CONTENT}_URL` — ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
+- `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`. Own values per environment
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`

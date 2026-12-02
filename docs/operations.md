@@ -66,7 +66,19 @@ ephemeral-web's **Deploy** workflow (GitHub Actions) connects over SSH and runs 
    Then fill ephemeral-web's `staging` GitHub Environment secrets (`DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER=ops`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, see its `docs/deployment.md`) and delete the local private key. The SSH port must be reachable from GitHub-hosted runners.
 7. Test without GitHub: `ssh -i ephemeral-staging ops@<host> <tag>` runs the script, and `ssh -i ephemeral-staging ops@<host>` (no tag) must fail with "Invalid tag".
 
-TODO: `$DATA_DIR/ephemeral-web-staging` (SQLite DB + uploads) isn't backed up yet. Add a cron job (SQLite `.backup`, then the uploads, to R2) once the app actually uses SQLite. Run it through Docker (`docker compose exec`, or a throwaway container with `--user 1000`), not by reading the files as `ops`: the folder belongs to the container's uid 1000, `ops` is uid 1002 on every OCI server, and a SQLite DB in WAL mode can't be copied safely from the host anyway.
+### One-time setup (oci-prod)
+
+Same as staging, with the production names. Production isn't behind Zero Trust, and the Deploy workflow only accepts `main-*` tags there.
+
+1. Cloudflare: `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` point to the server (proxied).
+2. `git pull`, then add the `# ephemeral-web` block from `.env.oci-prod.example` to `.env`: `EPHEMERAL_WEB_TAG=<main-tag>`, `EPHEMERAL_WEB_APP_URL=https://ephemeral.afonso.dev`, `EPHEMERAL_WEB_SHORT_URL=https://fns.fyi`, `EPHEMERAL_WEB_CONTENT_URL=https://ephemeralusercontent.demori.xyz`, then `EPHEMERAL_WEB_APP_SECRET` (a new value, not staging's), the production OAuth app's `EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_ID` and `EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_SECRET`, and `EPHEMERAL_WEB_ADMIN_GITHUB_IDS`.
+3. `bin/setup-host.sh`: creates `$DATA_DIR/ephemeral-web`, owned by uid 1000.
+4. `bin/certbot.sh new -d ephemeral.afonso.dev -d fns.fyi -d ephemeralusercontent.demori.xyz`.
+5. `ln -s ../sites-available/ephemeral.conf docker/nginx/sites-enabled/`, then `make up`.
+6. Deploy key as in staging, named `github-deploy-ephemeral-prod`, and ephemeral-web's `production` GitHub Environment secrets.
+7. Test as in staging: `ssh -i ephemeral-prod ops@<host> <main-tag>`. A tag that isn't `main-*` must fail.
+
+TODO: `$DATA_DIR/ephemeral-web-staging` and `$DATA_DIR/ephemeral-web` (SQLite DB + uploads) aren't backed up yet. Add a cron job (SQLite `.backup`, then the uploads, to R2) once the app actually uses SQLite. Run it through Docker (`docker compose exec`, or a throwaway container with `--user 1000`), not by reading the files as `ops`: the folder belongs to the container's uid 1000, `ops` is uid 1002 on every OCI server, and a SQLite DB in WAL mode can't be copied safely from the host anyway.
 
 ## Certificates
 

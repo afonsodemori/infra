@@ -135,6 +135,9 @@ case "${SERVER_HOSTNAME:?}" in
   oci-staging)
     sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web-staging"
     ;;
+  oci-prod)
+    sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web"
+    ;;
 esac
 
 log "Installing crontab..."

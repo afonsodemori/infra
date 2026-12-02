@@ -1,0 +1,29 @@
+services:
+  ephemeral-web:
+    image: ghcr.io/afonsodemori/ephemeral-web:${EPHEMERAL_WEB_TAG:?}
+    environment:
+      NUXT_PUBLIC_APP_URL: ${EPHEMERAL_WEB_APP_URL:?}
+      NUXT_PUBLIC_SHORT_URL: ${EPHEMERAL_WEB_SHORT_URL:?}
+      NUXT_PUBLIC_CONTENT_URL: ${EPHEMERAL_WEB_CONTENT_URL:?}
+      NUXT_APP_SECRET: ${EPHEMERAL_WEB_APP_SECRET:?}
+      NUXT_OAUTH_GITHUB_CLIENT_ID: ${EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_ID:?}
+      NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_SECRET:?}
+      NUXT_ADMIN_GITHUB_IDS: ${EPHEMERAL_WEB_ADMIN_GITHUB_IDS:?}
+    volumes:
+      # SQLite DB + uploads. Must be writable by uid 1000 (created by bin/setup-host.sh)
+      - ${DATA_DIR:?}/ephemeral-web:/data
+    healthcheck:
+      # The image has no curl/wget. bin/deploy-ephemeral-web.sh waits for this to pass
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
