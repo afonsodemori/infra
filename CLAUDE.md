@@ -8,6 +8,8 @@ Infrastructure-as-code repository for managing a multi-service production enviro
 
 Hosts run Ubuntu 24.04 on OCI. The devcontainer images are Debian 13.
 
+The devcontainer has no docker. Optional PostgreSQL and MySQL services run next to it (`COMPOSE_PROFILES` in `.devcontainer/.env`, enabled by the user with a rebuild), and a `docker` shim (`.devcontainer/bin/docker`) runs `docker compose exec` against them, so `bin/postgres-backup.sh` and `bin/postgres-restore.sh` can be tested locally. See "Local databases" in [docs/operations.md](docs/operations.md).
+
 ## Docs
 
 - [docs/operations.md](docs/operations.md): runbooks (bootstrap a server, add a service or vhost, update images, deploy ephemeral-web, certificates, backup/restore)

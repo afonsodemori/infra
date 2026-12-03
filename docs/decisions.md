@@ -4,6 +4,16 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Optional databases in the devcontainer, with a docker shim
+
+The devcontainer can run `postgres` and `mysql` services (official images, at the servers' versions) so database scripts can be tested before they reach a server.
+
+- They're compose profiles, off unless `COMPOSE_PROFILES` in `.devcontainer/.env` turns them on. Most tasks don't need them.
+- `.devcontainer/.env` is now required, because compose interpolates the image versions even for profiles that are off.
+- The clients are installed by `.devcontainer/install.sh` (`postCreateCommand`), not baked into the debian-13 base image, which the node and go images and other projects share. `postgresql-client` comes from PGDG because Debian's is older than the servers' PostgreSQL, and `pg_dump` refuses a newer server.
+- The scripts call `docker compose exec -T postgres …`. Rather than adding Docker-in-Docker (the devcontainer has no docker), a shim (`.devcontainer/bin/docker`) runs that one form locally against the service and refuses everything else, so a script never half-runs against the wrong thing. `install.sh` doesn't link it if a real docker exists.
+- The official `postgres` image stands in for prod's `dhi.io/postgres`, which needs a registry login.
+
 ## 2026-12-03 — Production ephemeral hosts aren't proxied by Cloudflare
 
 `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` are DNS only in Cloudflare: visitors connect to the server directly. Only staging goes through Cloudflare (Zero Trust). Cloudflare's shared edge IPs are sometimes blocked by ISPs in Spain, which makes proxied sites unreachable there, at times for hours. Serving production straight from the server takes that dependency out of the visitor's path. Staging stays proxied because it needs Cloudflare Access and has no public visitors. Certificates still use Cloudflare DNS-01, and production keeps `client_max_body_size 100M` to match staging.
