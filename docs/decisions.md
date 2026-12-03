@@ -4,6 +4,21 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Production ephemeral hosts aren't proxied by Cloudflare
+
+`ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` are DNS only in Cloudflare: visitors connect to the server directly. Only staging goes through Cloudflare (Zero Trust). Cloudflare's shared edge IPs are sometimes blocked by ISPs in Spain, which makes proxied sites unreachable there, at times for hours. Serving production straight from the server takes that dependency out of the visitor's path. Staging stays proxied because it needs Cloudflare Access and has no public visitors. Certificates still use Cloudflare DNS-01, and production keeps `client_max_body_size 100M` to match staging.
+
+## 2026-12-03 — The ephemeral staging vhost restores the visitor IP from Cloudflare
+
+ephemeral-web rate-limits its public abuse report form per visitor IP. The staging hosts are proxied by Cloudflare, so without help `$remote_addr` is a Cloudflare edge address and every visitor would share a handful of buckets. Production isn't proxied (entry above), so there `$remote_addr` already is the visitor.
+
+- `snippets/real-ip-cloudflare.conf` sets `real_ip_header CF-Connecting-IP` with `set_real_ip_from` for Cloudflare's published ranges only. A request that doesn't come from Cloudflare (someone hitting the origin directly) can't pick its IP with that header. Update the ranges when Cloudflare changes them.
+- Only `ephemeral-staging.conf` includes it, not `nginx.conf`: other apps keep their current behavior until someone decides otherwise. Production doesn't need it.
+- Side effect: the access log now records visitors' real IPs for the ephemeral staging hosts, as production always did. They still expire under `LOG_RETENTION_DAYS`, and ephemeral-web's Privacy Policy says visitor IPs are logged.
+- The app reads `X-Real-IP`, which `proxy.conf` already sets to `$remote_addr`, overwriting whatever the client sent. `X-Forwarded-For` was rejected: `proxy.conf` appends to it (`$proxy_add_x_forwarded_for`), and Cloudflare appends too, so its first entry is whatever the client sent. Overriding it only for ephemeral would mean a second `proxy_set_header X-Forwarded-For` next to the shared snippet's, or a copy of `proxy.conf`.
+- Caveat, production included: nginx publishes `[::]:443`. If Docker forwards IPv6 through `docker-proxy`, those connections arrive from the bridge gateway (172.x) and share one rate-limit bucket. Check the access log after deploying: requests should show visitor IPs, not 172.x.
+- `sqlite3` is a host package, so the operator can open ephemeral-web's DB (as uid 1000) to act on reports.
+
 ## 2026-12-03 — Logs and backups expire after at most N days
 
 The terms page promises a retention limit, so every log and backup the repo controls has to be gone by a known age, not just rotated by size.
@@ -36,7 +51,7 @@ The devcontainer images stay on Debian 13. They run the editor and build tools, 
 - The deploy key sits in `ops`'s `authorized_keys` with `command=...,restrict`, not on a dedicated user. The `docker` group is root-equivalent, so a separate user isn't a real boundary (the forced command is), and the script has to write `.env`, which `ops` owns.
 - The app's public URLs (`EPHEMERAL_WEB_STAGING_{APP,SHORT,CONTENT}_URL`, passed as `NUXT_PUBLIC_*`) live in `.env` like every other app setting (same as afonsodev-api), required with `:?` in compose.
 - `$DATA_DIR/ephemeral-web-staging` belongs to the container's user (uid 1000, `node`), not to `ops` (uid 1002 on every OCI server), and that's on purpose. Don't chown it to `ops` or run the container as 1002: that would hard-code a host detail and break the app's "runs as node" contract. Anything that needs the data (backups) goes through Docker.
-- The vhost sets `client_max_body_size 100M`: nginx's 1M default would reject file uploads, and 100 MB is Cloudflare's per-request cap anyway.
+- The vhost sets `client_max_body_size 100M`: nginx's 1M default would reject file uploads, and 100 MB is Cloudflare's per-request cap anyway on staging (production isn't proxied, see the 2026-12-03 entry).
 
 ## 2026-12-01 — Node is pinned by `NODE_VERSION`, wrangler tracks `@latest`
 

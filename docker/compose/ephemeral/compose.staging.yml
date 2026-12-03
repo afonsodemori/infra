@@ -9,6 +9,10 @@ services:
       NUXT_OAUTH_GITHUB_CLIENT_ID: ${EPHEMERAL_WEB_STAGING_OAUTH_GITHUB_CLIENT_ID:?}
       NUXT_OAUTH_GITHUB_CLIENT_SECRET: ${EPHEMERAL_WEB_STAGING_OAUTH_GITHUB_CLIENT_SECRET:?}
       NUXT_ADMIN_GITHUB_IDS: ${EPHEMERAL_WEB_STAGING_ADMIN_GITHUB_IDS:?}
+      # Abuse report emails (Resend). Optional on staging: without the API key the app only logs them
+      NUXT_EMAIL_API_KEY: ${EPHEMERAL_WEB_STAGING_EMAIL_API_KEY:-}
+      NUXT_EMAIL_FROM: ${EPHEMERAL_WEB_STAGING_EMAIL_FROM:-}
+      NUXT_ABUSE_NOTIFY_TO: ${EPHEMERAL_WEB_STAGING_ABUSE_NOTIFY_TO:-}
     volumes:
       # SQLite DB + uploads. Must be writable by uid 1000 (created by bin/setup-host.sh)
       - ${DATA_DIR:?}/ephemeral-web-staging:/data

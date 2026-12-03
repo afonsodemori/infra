@@ -56,7 +56,8 @@ sudo apt install -y \
   make \
   htop \
   tree \
-  git
+  git \
+  sqlite3
 
 sudo apt autoremove -y && sudo apt autoclean -y
 

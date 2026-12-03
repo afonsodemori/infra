@@ -93,7 +93,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 - `nginx.conf` — Main config
 - `sites-available/` — One `.conf` per vhost/application
 - `sites-enabled/` — Symlinks to enabled sites (mounted as `conf.d`). Git ignores its contents, so each server keeps its own symlinks.
-- `snippets/security.conf`, `proxy.conf`, `ssl-common.conf` — Reusable includes
+- `snippets/security.conf`, `proxy.conf`, `ssl-common.conf`, `real-ip-cloudflare.conf` — Reusable includes
 - `html/404.html` — 404 template (`{HOSTNAME}` placeholder)
 
 `make update-nginx-assets` renders `404.html` and generates `health.json` into `$DATA_DIR/nginx/dist/`, which is mounted into the nginx container.
@@ -133,6 +133,7 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `EPHEMERAL_WEB_[STAGING_]TAG` — ephemeral-web image tag (`STAGING_` on oci-staging only, same for the variables below). `bin/deploy-ephemeral-web.sh` rewrites it on each deploy, so don't bump it by hand
 - `EPHEMERAL_WEB_[STAGING_]{APP,SHORT,CONTENT}_URL` — ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
 - `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`. Own values per environment
+- `EPHEMERAL_WEB_[STAGING_]{EMAIL_API_KEY,EMAIL_FROM,ABUSE_NOTIFY_TO}` — ephemeral-web's abuse report emails (Resend), passed as `NUXT_*`. Required in production, optional on staging (without the key the app only logs them)
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
 - `LOG_RETENTION_DAYS` — Days (2–30) the journal keeps container, cron and host logs. Applied by `bin/setup-host.sh`
