@@ -153,15 +153,23 @@ nginx_dist="${DATA_DIR:?}/nginx/dist"
 sudo install -d -o "$USER" -g "$USER" -m 0755 "$nginx_dist"
 sudo find "$nginx_dist" -mindepth 1 -maxdepth 1 -type f ! -user "$USER" -exec chown "$USER:$USER" {} +
 
-# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data
+# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data.
+# install -d only sets the directory's owner. Files in it that belong to someone else
+# (e.g. a -wal/-shm left by sqlite3 run as ops or root) make the DB read-only: give them back.
+app_data_dir=""
 case "${SERVER_HOSTNAME:?}" in
   oci-staging)
-    sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web-staging"
+    app_data_dir="$DATA_DIR/ephemeral-web-staging"
     ;;
   oci-prod)
-    sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web"
+    app_data_dir="$DATA_DIR/ephemeral-web"
     ;;
 esac
+if [[ -n $app_data_dir ]]; then
+  sudo install -d -o 1000 -g 1000 -m 0750 "$app_data_dir"
+  sudo find "$app_data_dir" -mindepth 1 \( ! -user 1000 -o ! -group 1000 \) \
+    -printf '🤖 chown 1000:1000 %p (was %u:%g)\n' -exec chown -h 1000:1000 {} +
+fi
 
 log "Installing crontab..."
 bin/install-crontab.sh
