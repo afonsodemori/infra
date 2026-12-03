@@ -101,7 +101,7 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 
 ### Backups
 
-`bin/postgres-backup.sh` runs from each server's crontab and writes backups to `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`. It uploads each one to R2 and deletes local copies before they reach `$PG_BACKUP_RETENTION_DAYS` (2–30) days old. Restore with `bin/postgres-restore.sh <timestamp>`.
+`bin/postgres-backup.sh` runs from each server's crontab and writes backups to `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`. It uploads each one to R2 and deletes local copies before they reach `$PG_BACKUP_RETENTION_DAYS` (2–30) days old. `bin/r2-lifecycle.sh` (run once, from one server) makes R2 expire them too. Restore with `bin/postgres-restore.sh <timestamp>`.
 
 ### Observability
 
@@ -113,6 +113,7 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 ```bash
 bin/postgres-backup.sh               # Back up PostgreSQL
 bin/postgres-restore.sh <timestamp>  # Restore a PostgreSQL backup
+bin/r2-lifecycle.sh                  # Expire R2 backups (postgres/) after PG_BACKUP_RETENTION_DAYS
 bin/certbot.sh <cmd>                 # Run certbot (e.g. renew), then reload nginx
 bin/update-nginx-assets.sh    # Generate nginx health.json and 404.html
 bin/install-crontab.sh               # Install crontab from config/crontab.$SERVER_HOSTNAME

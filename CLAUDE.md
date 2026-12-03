@@ -46,6 +46,7 @@ make devcontainers/node-24/build-local    # Build locally without pushing
 ```bash
 bin/postgres-backup.sh                # Back up PostgreSQL into $PG_BACKUP_BACKUP_DIR/<timestamp>.tgz
 bin/postgres-restore.sh <timestamp>   # Restore a PostgreSQL backup
+bin/r2-lifecycle.sh                   # Expire R2 backups (postgres/) after PG_BACKUP_RETENTION_DAYS; run by hand from one server
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
 bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
