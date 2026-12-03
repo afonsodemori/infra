@@ -12,6 +12,7 @@ The terms page promises a retention limit, so every log and backup the repo cont
 - Container logs use Docker's `journald` log driver, and a journald drop-in (`config/journald-retention.conf`, rendered by `bin/setup-host.sh`) sets `MaxRetentionSec`. Docker's file drivers (`local`, `json-file`) only rotate by size, so they can't promise an age. With journald, one knob covers containers, cron jobs and the host.
 - `MaxRetentionSec` is `LOG_RETENTION_DAYS - 1` and `MaxFileSec=1day`. journald deletes a journal file only when its newest entry passes the limit, so entries live up to about one file's span longer. The day of margin keeps them under `LOG_RETENTION_DAYS`.
 - `ForwardToSyslog=no`: if rsyslog is installed, it would otherwise keep its own copies under logrotate's weekly x4 (about 5 weeks). `SystemMaxUse=2G` is only a disk safety cap.
+- Cron jobs pipe their output to `systemd-cat -t <job>` instead of appending to `$DATA_DIR/crontab/*.log`, which nothing ever rotated.
 - Logs now survive container recreation (a deploy no longer wipes them), but they expire by age.
 
 ## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian

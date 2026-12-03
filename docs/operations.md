@@ -17,7 +17,7 @@ TODO: document the first-time host setup that comes before this (creating `ops`,
 ### Steps
 
 1. In the repo, `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
-2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, `$DATA_DIR/crontab`, and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to `$DATA_DIR/crontab/`.
+2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, app data directories, and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to the journal (`journalctl -t certbot`, `journalctl -t postgres-backup`).
 3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 4. Issue certificates (see below), then `make up`.
 5. `wrangler login` (once per host; the backups upload to R2 with it).
@@ -83,7 +83,7 @@ TODO: `$DATA_DIR/ephemeral-web-staging` and `$DATA_DIR/ephemeral-web` (SQLite DB
 
 ## Certificates
 
-Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `new -d <domain> [-d ...]`, `renew`, `revoke -d <domain>`, `delete`, `certificates`. After `new`/`renew` it chowns the certs to the nginx UID (65532). After `new`/`renew`/`revoke`/`delete` it runs `make nginx-reload`. Renewal runs weekly from the crontab, and logs go to `$DATA_DIR/crontab/certbot.log`.
+Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `new -d <domain> [-d ...]`, `renew`, `revoke -d <domain>`, `delete`, `certificates`. After `new`/`renew` it chowns the certs to the nginx UID (65532). After `new`/`renew`/`revoke`/`delete` it runs `make nginx-reload`. Renewal runs weekly from the crontab, and logs go to the journal (`journalctl -t certbot`).
 
 ## Backups and restore
 
@@ -98,7 +98,7 @@ make down / make up        # stop / start everything
 make docker/force-recreate # recreate all containers
 ```
 
-Logs live in the systemd journal and are deleted after `LOG_RETENTION_DAYS` (2–30). `make logs` and `docker logs` read them back. Directly: `journalctl CONTAINER_NAME=<container> --since -1h`. After changing `LOG_RETENTION_DAYS`, rerun `bin/setup-host.sh`.
+Logs live in the systemd journal and are deleted after `LOG_RETENTION_DAYS` (2–30). `make logs` and `docker logs` read them back. Directly: `journalctl CONTAINER_NAME=<container> --since -1h`. Cron jobs pipe their output to `systemd-cat -t <job>`, so read them with `journalctl -t <job>`. After changing `LOG_RETENTION_DAYS`, rerun `bin/setup-host.sh`.
 
 ## Devcontainer images
 

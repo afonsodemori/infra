@@ -1,5 +1,5 @@
 # Documentation at https://crontab.guru
 # minute - hour - day of month - month - day of week - command
-37       3  *  *  0 cd /fns/infra/ && bin/certbot.sh renew >> /fns/data/crontab/certbot.log 2>&1
- 7     */6  *  *  * cd /fns/infra/ && bin/postgres-backup.sh >> /fns/data/crontab/postgres-backup.log 2>&1
-15,45    *  *  *  * cd /fns/crontab/afonsodev-resume-sync/ && /bin/bash -c 'set -a; source .env; set +a; afonsodev-resume-sync' >> /fns/data/crontab/afonsodev-resume-sync.log 2>&1
+37       3  *  *  0 cd /fns/infra/ && bin/certbot.sh renew 2>&1 | systemd-cat -t certbot
+ 7     */6  *  *  * cd /fns/infra/ && bin/postgres-backup.sh 2>&1 | systemd-cat -t postgres-backup
+15,45    *  *  *  * cd /fns/crontab/afonsodev-resume-sync/ && /bin/bash -c 'set -a; source .env; set +a; afonsodev-resume-sync' 2>&1 | systemd-cat -t afonsodev-resume-sync

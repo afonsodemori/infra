@@ -156,11 +156,9 @@ if wrangler whoami 2>&1 | grep -qi "not authenticated"; then
   warn "wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2."
 fi
 
-# Cron jobs log into $DATA_DIR/crontab
-log "Creating data directories..."
-mkdir -p "${DATA_DIR:?}/crontab"
-
 # App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data
+# (Cron jobs log to the journal: journalctl -t <job>.)
+log "Creating data directories..."
 case "${SERVER_HOSTNAME:?}" in
   oci-staging)
     sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web-staging"
