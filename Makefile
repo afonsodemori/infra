@@ -3,7 +3,7 @@
 COMPOSE = docker compose -f compose.$(SERVER_HOSTNAME).yml
 
 .PHONY: require-env up update-nginx-assets docker/update-images nginx/preflight \
-	docker/force-recreate nginx-reload nginx/test-and-reload logs down
+	docker/force-recreate nginx-reload nginx/test-and-reload logs down lint
 
 require-env:
 	@test -n "$(SERVER_HOSTNAME)" || { \
@@ -56,6 +56,18 @@ logs: require-env
 
 down: require-env
 	@$(COMPOSE) down --remove-orphans
+
+####################
+## lint
+##########
+
+# Every file shfmt detects as shell (by extension or shebang). Style comes from
+# .editorconfig, shellcheck settings from .shellcheckrc. CI runs this too.
+lint:
+	@files=$$(shfmt -f . | sort); \
+	shellcheck $$files && \
+	shfmt -d $$files && \
+	echo "Lint OK."
 
 ####################
 ## devcontainers

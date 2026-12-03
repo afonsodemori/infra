@@ -16,6 +16,11 @@ indent_size = 4
 indent_style = space
 indent_size = 2
 
+# shfmt only: every file it detects as shell, with or without extension
+# (e.g. .devcontainer/bin/docker). Indent case branches, see docs/decisions.md
+[[shell]]
+switch_case_indent = true
+
 [*.json]
 indent_style = space
 indent_size = 2

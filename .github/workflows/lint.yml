@@ -1,0 +1,30 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: Shell (shellcheck + shfmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned versions, not the runner's preinstalled shellcheck (see docs/decisions.md).
+      # Versions and checksums live in the script, shared with the devcontainer.
+      - name: Install shellcheck and shfmt
+        run: |
+          bash .github/install-lint-tools.sh "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          shellcheck --version
+          shfmt --version
+
+      - name: Lint
+        run: make lint
