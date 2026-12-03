@@ -5,36 +5,15 @@
 # The rule is per bucket, not per server: run it by hand from one server.
 # Safe to rerun: it replaces its own rule and leaves the bucket's others alone.
 
-set -Eeuo pipefail
-cd "$(dirname "$0")/.."
-source .env
-
-log() { echo "🤖 $*"; }
-die() {
-  echo "🤖 ERROR: $*" >&2
-  exit 1
-}
+# shellcheck source=lib/common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/common.sh"
 
 bucket="backup"
 prefix="postgres/"
 rule="postgres-retention"
-retention_days="${PG_BACKUP_RETENTION_DAYS:?}"
+retention_days="$(require_days PG_BACKUP_RETENTION_DAYS)"
 
-# Retention is promised on the terms page: whole days, 2 to 30
-if ! [[ ${retention_days} =~ ^[0-9]+$ ]] || ((retention_days < 2 || retention_days > 30)); then
-  die "PG_BACKUP_RETENTION_DAYS must be a whole number from 2 to 30 (got '${retention_days}')."
-fi
-
-# Same lookup as postgres-backup.sh: wrangler comes from nvm's default node
-if ! command -v wrangler >/dev/null 2>&1; then
-  export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
-  if [[ -s "${NVM_DIR}/nvm.sh" ]]; then
-    # nvm.sh isn't compatible with `set -eu`
-    set +eu
-    source "${NVM_DIR}/nvm.sh"
-    set -eu
-  fi
-fi
+load_wrangler
 command -v wrangler >/dev/null 2>&1 || die "wrangler not found. Run bin/setup-host.sh."
 
 # R2 deletes expired objects up to a day late, hence one day of margin

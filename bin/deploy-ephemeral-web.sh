@@ -16,20 +16,11 @@
 # Output goes to the workflow log, which is public: don't print container logs
 # or anything from .env here.
 
-set -Eeuo pipefail
-
-log() { echo "🤖 $*"; }
-die() {
-  echo "🤖 ERROR: $*" >&2
-  exit 1
-}
-
 script_path="$(realpath "${BASH_SOURCE[0]}")"
-cd "$(dirname "$script_path")/.."
-source .env
+# shellcheck source=lib/common.sh
+source "$(dirname "$script_path")/lib/common.sh"
 
 image="ghcr.io/afonsodemori/ephemeral-web"
-compose=(docker compose -f "compose.${SERVER_HOSTNAME:?}.yml")
 
 case "$SERVER_HOSTNAME" in
   oci-staging)
@@ -75,7 +66,7 @@ set_tag() {
 }
 
 up() {
-  "${compose[@]}" up -d --no-deps --wait --wait-timeout 120 "$service"
+  compose up -d --no-deps --wait --wait-timeout 120 "$service"
 }
 
 previous="$(sed -n "s/^${tag_var}=//p" .env | tail -n 1)"
@@ -84,14 +75,17 @@ unset "$tag_var"
 log "Deploying $image:$tag as $service (currently: ${previous:-none})..."
 
 log "Pulling $tag..."
-env "$tag_var=$tag" "${compose[@]}" pull --quiet "$service"
+(
+  export "$tag_var=$tag"
+  compose pull --quiet "$service"
+)
 
 log "Saving $tag_var=$tag in .env..."
 set_tag "$tag"
 
 log "Recreating $service and waiting for it to be healthy..."
 if ! up; then
-  "${compose[@]}" ps --all "$service" >&2 || true
+  compose ps --all "$service" >&2 || true
   if [[ -z "$previous" || "$previous" == "$tag" ]]; then
     die "$service:$tag didn't get healthy, and there's no other tag to roll back to. Check 'make logs' on the server."
   fi

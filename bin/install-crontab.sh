@@ -1,16 +1,9 @@
 #!/bin/bash
 
-set -e
+# shellcheck source=lib/common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/common.sh"
 
-log() { echo "🤖 $*"; }
-
-cd "$(dirname "$0")/.."
-source .env
-
-home_dir="${INFRA_DIR:?}"
-hostname="${SERVER_HOSTNAME:?}"
-
-crontab "$home_dir/config/crontab.$hostname"
+crontab "${INFRA_DIR:?}/config/crontab.${SERVER_HOSTNAME:?}"
 
 log "Installed crontab:"
 crontab -l

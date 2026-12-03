@@ -62,6 +62,8 @@ bin/setup-host.sh                     # Set up the host: packages, Docker, confi
 bin/deploy-ephemeral-web.sh <tag>     # Deploy an ephemeral-web image tag (SSH forced command of its Deploy workflow)
 ```
 
+Every script starts by sourcing `bin/lib/common.sh`, which sets strict mode (`set -Eeuo pipefail`), `cd`s to the repo root, sources `.env` and defines `log`/`warn`/`die`, `compose` (`docker compose -f compose.$SERVER_HOSTNAME.yml`), `require_days` (the 2–30 retention check) and `load_wrangler` (finds wrangler through nvm). So the scripts run from any directory. New scripts should use it too, not copy its parts.
+
 ## Architecture
 
 ### Deployment Environments
