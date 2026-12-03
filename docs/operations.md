@@ -87,8 +87,8 @@ Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `ne
 
 ## Backups and restore
 
-- Backups: `bin/postgres-backup.sh` runs every 6 hours from cron. It writes `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`, uploads it to R2 as `backup/<timestamp>_postgres_<server>.tgz` and keeps local copies for `PG_BACKUP_RETENTION_DAYS`.
-- Restore: `bin/postgres-restore.sh <timestamp>`. This takes `<timestamp>.tgz` or an extracted `<timestamp>/` dir in the backup dir. If you restore from R2, download the archive into the backup dir first.
+- Backups: `bin/postgres-backup.sh` runs every 6 hours from cron. It writes `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`, uploads it to R2 as `postgres/<timestamp>_<server>.tgz` in the `backup` bucket, and deletes local copies before they reach `PG_BACKUP_RETENTION_DAYS` (2–30) days old.
+- Restore: `bin/postgres-restore.sh <timestamp>`. This takes `<timestamp>.tgz` or an extracted `<timestamp>/` dir in the backup dir. If you restore from R2, download `postgres/<timestamp>_<server>.tgz` from the `backup` bucket into the backup dir as `<timestamp>.tgz` first.
 
 ## Day to day
 

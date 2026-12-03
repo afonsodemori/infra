@@ -14,6 +14,8 @@ The terms page promises a retention limit, so every log and backup the repo cont
 - `ForwardToSyslog=no`: if rsyslog is installed, it would otherwise keep its own copies under logrotate's weekly x4 (about 5 weeks). `SystemMaxUse=2G` is only a disk safety cap.
 - Cron jobs pipe their output to `systemd-cat -t <job>` instead of appending to `$DATA_DIR/crontab/*.log`, which nothing ever rotated.
 - certbot's `/var/log/letsencrypt` is no longer mounted from `$DATA_DIR/letsencrypt/logs`. Certbot keeps up to 1000 rotated log files and nothing pruned them. Its container runs with `--rm`, so the debug log goes away with it, and its stdout still reaches the journal. To debug a failing renewal, run `bin/certbot.sh renew` by hand and read the output.
+- `bin/postgres-backup.sh` prunes local backups **before** dumping, so retention still holds when a dump or upload fails. Recent archives (younger than the limit) are kept, so this costs nothing in safety. It deletes at `PG_BACKUP_RETENTION_DAYS - 1` days (`-mmin`, not `-mtime +N`, which really means N+1). It also removes leftover `<timestamp>/` dirs, which are partial dumps from failed runs. `PG_BACKUP_RETENTION_DAYS` is required now (it used to default to 7).
+- R2 backups go under `postgres/` in the `backup` bucket (they used to sit at the root as `<timestamp>_postgres_<server>.tgz`). The bucket holds other things, so the lifecycle rule has to be scoped by prefix.
 - Logs now survive container recreation (a deploy no longer wipes them), but they expire by age.
 
 ## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian
@@ -83,7 +85,7 @@ Crontabs use `/fns/infra` and `/fns/data`. (1383d2b)
 
 ## 2026-12-01 — `postgres-backup.sh` finds wrangler through nvm, not a hardcoded path
 
-The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz`, skips the retention prune and exits 1.
+The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz` and exits 1. (Until 2026-12-03 it also skipped the retention prune. The prune now runs first, see that entry.)
 
 ## 2026-11-28 — nginx resolves upstreams at request time
 

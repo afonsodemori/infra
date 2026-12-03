@@ -101,7 +101,7 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 
 ### Backups
 
-`bin/postgres-backup.sh` runs from each server's crontab and writes backups to `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`. It keeps them for `$PG_BACKUP_RETENTION_DAYS` days. Restore with `bin/postgres-restore.sh <timestamp>`.
+`bin/postgres-backup.sh` runs from each server's crontab and writes backups to `$PG_BACKUP_BACKUP_DIR/<timestamp>.tgz`. It uploads each one to R2 and deletes local copies before they reach `$PG_BACKUP_RETENTION_DAYS` (2–30) days old. Restore with `bin/postgres-restore.sh <timestamp>`.
 
 ### Observability
 

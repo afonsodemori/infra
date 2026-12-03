@@ -135,4 +135,4 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
 - `LOG_RETENTION_DAYS` — Days (2–30) the journal keeps container, cron and host logs. Applied by `bin/setup-host.sh`
-- `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`
+- `PG_BACKUP_*` — Backup directory, retention days (required, 2–30) and compose service for `bin/postgres-backup.sh`
