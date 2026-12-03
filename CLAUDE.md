@@ -16,6 +16,12 @@ Hosts run Ubuntu 24.04 on OCI. The devcontainer images are Debian 13.
 
 When you make a non-obvious choice someone could undo by mistake, add an entry to `docs/decisions.md` in the same commit.
 
+## Workflow
+
+- Work that comes from a GitHub issue goes on its own branch, named `<issue-number>-<slug>` (e.g. `1-bin-common-lib`). It reaches `main` through a pull request that says `Closes #<n>`. Don't commit it to `main` directly.
+- For any other work, decide each time whether it goes straight to `main` or on a branch. When unsure, ask.
+- Servers deploy from `main`. If a branch touches running services, test it on oci-staging before merging.
+
 ## Common Commands
 
 All commands require `SERVER_HOSTNAME` to be set in `.env` (e.g., `oci-prod`, `oci-staging`, `oci-labs`). The Makefile selects `compose.$(SERVER_HOSTNAME).yml` automatically.
