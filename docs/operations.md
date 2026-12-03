@@ -8,6 +8,7 @@ Step-by-step guides for running the servers. Everything runs by hand on the serv
 
 The bootstrap below assumes:
 
+- Ubuntu 24.04 (OCI's image). Debian also works with `bin/setup-host.sh`, which stops on any other distro.
 - An `ops` user in the groups `ops sudo users docker`. `bin/setup-host.sh` runs as `ops` (not root) and uses `sudo` where needed. The `docker` group only exists once Docker is installed: on a fresh host, run `bin/setup-host.sh`, then `sudo usermod -aG docker ops` and log in again. The script warns while `ops` isn't in the group.
 - This repo cloned to `$INFRA_DIR` (currently `/fns/infra`), owned by `ops`.
 

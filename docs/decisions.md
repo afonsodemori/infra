@@ -4,6 +4,12 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian
+
+OCI only offers Ubuntu, so the servers run Ubuntu 24.04. The Debian assumptions date from the Ionos hosts. `bin/setup-host.sh` reads `/etc/os-release` and takes Docker's apt repo (`download.docker.com/linux/<id>`, suite `UBUNTU_CODENAME` or `VERSION_CODENAME`) from it, so Ubuntu and Debian both work. It refuses anything else before changing the host. Docker's repo was the only Debian-specific part.
+
+The devcontainer images stay on Debian 13. They run the editor and build tools, not the stack, and `setup-host.sh` can't be tested in a container anyway (it needs real systemd, sudo and the Docker daemon). Labs is the test host. Matching the host OS would only cost churn. Moving the hosts to Ubuntu 26.04 LTS is a separate, later step (labs first).
+
 ## 2026-12-01 — ephemeral-web deploys through its own script, scoped to its service
 
 `bin/deploy-ephemeral-web.sh` is the SSH forced command for ephemeral-web's Deploy workflow (the app repo can't run anything else on the server).

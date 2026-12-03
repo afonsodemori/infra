@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Infrastructure-as-code repository for managing a multi-service production environment using Docker Compose and Nginx as a reverse proxy. Supports multiple deployment targets (Oracle Cloud) with shared service definitions.
 
+Hosts run Ubuntu 24.04 on OCI. The devcontainer images are Debian 13.
+
 ## Docs
 
 - [docs/operations.md](docs/operations.md): runbooks (bootstrap a server, add a service or vhost, update images, deploy ephemeral-web, certificates, backup/restore)
