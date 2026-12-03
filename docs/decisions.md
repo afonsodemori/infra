@@ -4,6 +4,12 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Logs and backups expire after at most N days
+
+The terms page promises a retention limit, so every log and backup the repo controls has to be gone by a known age, not just rotated by size.
+
+- nginx logs straight to `/dev/stdout` and `/dev/stderr`, not `/var/log/nginx/*.log`. The official image symlinks those files to stdout, but nothing guarantees that `dhi.io/nginx` does. A real file inside the container would never rotate and would sit outside the retention below.
+
 ## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian
 
 OCI only offers Ubuntu, so the servers run Ubuntu 24.04. The Debian assumptions date from the Ionos hosts. `bin/setup-host.sh` reads `/etc/os-release` and takes Docker's apt repo (`download.docker.com/linux/<id>`, suite `UBUNTU_CODENAME` or `VERSION_CODENAME`) from it, so Ubuntu and Debian both work. It refuses anything else before changing the host. Docker's repo was the only Debian-specific part.
