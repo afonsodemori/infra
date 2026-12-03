@@ -64,6 +64,7 @@ done <<<"${db_list}"
 log "Compressing backup directory..."
 tar -czf "${backup_dir}/${timestamp}.tgz" -C "${backup_dir}" "${timestamp}"
 rm -rf "${backup_dir:?}/${timestamp:?}"
+ls $backup_dir/x
 log "Backup complete: ${backup_dir}/${timestamp}.tgz"
 
 # ---- Upload to R2 ----
