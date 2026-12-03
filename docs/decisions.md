@@ -8,6 +8,8 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 
 `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` are DNS only in Cloudflare: visitors connect to the server directly. Only staging goes through Cloudflare (Zero Trust). Cloudflare's shared edge IPs are sometimes blocked by ISPs in Spain, which makes proxied sites unreachable there, at times for hours. Serving production straight from the server takes that dependency out of the visitor's path. Staging stays proxied because it needs Cloudflare Access and has no public visitors. Certificates still use Cloudflare DNS-01, and production keeps `client_max_body_size 100M` to match staging.
 
+nginx publishes port 80 (on every server, the compose file is shared) so `default.conf` can 308-redirect plain-HTTP requests to HTTPS. Cloudflare used to do that, and short links (`fns.fyi`) are often typed or pasted without `https://`. Nothing else uses port 80: certificates come from DNS-01.
+
 ## 2026-12-03 — The ephemeral staging vhost restores the visitor IP from Cloudflare
 
 ephemeral-web rate-limits its public abuse report form per visitor IP. The staging hosts are proxied by Cloudflare, so without help `$remote_addr` is a Cloudflare edge address and every visitor would share a handful of buckets. Production isn't proxied (entry above), so there `$remote_addr` already is the visitor.

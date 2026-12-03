@@ -71,7 +71,7 @@ ephemeral-web's **Deploy** workflow (GitHub Actions) connects over SSH and runs 
 
 Same as staging, with the production names. Production isn't behind Zero Trust, and the Deploy workflow only accepts `main-*` tags there.
 
-1. Cloudflare: `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` point to the server, DNS only (not proxied): production doesn't go through Cloudflare's proxy. Certificates still use Cloudflare DNS-01.
+1. Cloudflare: `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` point to the server, DNS only (not proxied): production doesn't go through Cloudflare's proxy. Certificates still use Cloudflare DNS-01. The OCI security list must allow TCP 80 and 443 from 0.0.0.0/0 (and `::/0`), not only Cloudflare's ranges.
 2. `git pull`, then add the `# ephemeral-web` block from `.env.oci-prod.example` to `.env`: `EPHEMERAL_WEB_TAG=<main-tag>`, `EPHEMERAL_WEB_APP_URL=https://ephemeral.afonso.dev`, `EPHEMERAL_WEB_SHORT_URL=https://fns.fyi`, `EPHEMERAL_WEB_CONTENT_URL=https://ephemeralusercontent.demori.xyz`, then `EPHEMERAL_WEB_APP_SECRET` (a new value, not staging's), the production OAuth app's `EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_ID` and `EPHEMERAL_WEB_OAUTH_GITHUB_CLIENT_SECRET`, and `EPHEMERAL_WEB_ADMIN_GITHUB_IDS`. Then the abuse report emails (required): `EPHEMERAL_WEB_EMAIL_API_KEY` (a Resend API key with sending access only), `EPHEMERAL_WEB_EMAIL_FROM` (an address on a domain verified in Resend) and `EPHEMERAL_WEB_ABUSE_NOTIFY_TO` (the operator's inbox).
 3. `bin/setup-host.sh`: creates `$DATA_DIR/ephemeral-web`, owned by uid 1000.
 4. `bin/certbot.sh new -d ephemeral.afonso.dev -d fns.fyi -d ephemeralusercontent.demori.xyz`.
