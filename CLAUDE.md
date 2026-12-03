@@ -122,7 +122,7 @@ Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DAT
 ### Observability
 
 - **Uptime Kuma** — Service uptime monitoring
-- **Health checks** — `/health.json` served by nginx per server. pgadmin, psono and uptime-kuma also have their own `health.json`.
+- **Health checks** — `/health.json` served by nginx per server. pgadmin, psono and uptime-kuma also have their own `health.json`. ephemeral-web's hosts proxy `/health.json` to the app, which serves its own (also its container healthcheck).
 
 ### Devcontainer Images
 

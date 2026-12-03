@@ -2,6 +2,7 @@ services:
   ephemeral-web:
     image: ghcr.io/afonsodemori/ephemeral-web:${EPHEMERAL_WEB_TAG:?}
     environment:
+      NUXT_ENVIRONMENT: production
       NUXT_PUBLIC_APP_URL: ${EPHEMERAL_WEB_APP_URL:?}
       NUXT_PUBLIC_SHORT_URL: ${EPHEMERAL_WEB_SHORT_URL:?}
       NUXT_PUBLIC_CONTENT_URL: ${EPHEMERAL_WEB_CONTENT_URL:?}
@@ -18,11 +19,12 @@ services:
       - ${DATA_DIR:?}/ephemeral-web:/data
     healthcheck:
       # The image has no curl/wget. bin/deploy-ephemeral-web.sh waits for this to pass
+      # /health.json returns 503 when the app can't query its database. Images before ephemeral-web#52 lack it
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/health.json').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 30s
       timeout: 5s
       retries: 3

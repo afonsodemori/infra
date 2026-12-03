@@ -4,6 +4,15 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — ephemeral-web's healthcheck uses the app's `/health.json`, and `NUXT_ENVIRONMENT` lives in compose
+
+ephemeral-web added `/health.json` (ephemeral-web#52). It answers on every host, including `127.0.0.1:3000`, and returns 503 when the app can't query its SQLite database. `/robots.txt` only showed that Node was serving.
+
+- The container healthcheck fetches `/health.json` instead of `/robots.txt`, so `bin/deploy-ephemeral-web.sh`'s `--wait` and rollback also catch a broken database.
+- Images built before ephemeral-web#52 have no `/health.json` (404), so they never get healthy under this healthcheck. Deploy a newer tag, and don't roll back past it. If you ever must, switch the healthcheck back to `/robots.txt` for that deploy.
+- `NUXT_ENVIRONMENT` (`staging` / `production`) is written as a literal in each compose file, not read from `.env`: it can't differ between servers running the same file, so a variable would only be one more thing to forget.
+- The ephemeral vhosts proxy every path, so on their hosts `/health.json` is the app's. The server-level one from `bin/update-nginx-assets.sh` is still served by `default.conf` for any other host.
+
 ## 2026-12-03 — Shell lint: pinned shellcheck/shfmt, files found by `shfmt -f .`
 
 `make lint` runs shellcheck and `shfmt -d`, and the Lint workflow runs it on every push and PR (issue #4).

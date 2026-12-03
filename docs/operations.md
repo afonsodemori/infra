@@ -45,7 +45,7 @@ After editing `config/crontab.$SERVER_HOSTNAME`, run `bin/install-crontab.sh` on
 
 ## Deploy ephemeral-web
 
-ephemeral-web's **Deploy** workflow (GitHub Actions) connects over SSH and runs `bin/deploy-ephemeral-web.sh <tag>`. The script validates the tag (production: `main-*` only), pulls `ghcr.io/afonsodemori/ephemeral-web:<tag>`, saves it as `EPHEMERAL_WEB_STAGING_TAG` (`EPHEMERAL_WEB_TAG` in production) in `.env`, recreates only that service and waits for its healthcheck. If the new container doesn't get healthy within 120s, it writes the previous tag back and recreates it. A failed pull changes nothing.
+ephemeral-web's **Deploy** workflow (GitHub Actions) connects over SSH and runs `bin/deploy-ephemeral-web.sh <tag>`. The script validates the tag (production: `main-*` only), pulls `ghcr.io/afonsodemori/ephemeral-web:<tag>`, saves it as `EPHEMERAL_WEB_STAGING_TAG` (`EPHEMERAL_WEB_TAG` in production) in `.env`, recreates only that service and waits for its healthcheck (the app's `/health.json`, so images built before ephemeral-web#52 can't be deployed). If the new container doesn't get healthy within 120s, it writes the previous tag back and recreates it. A failed pull changes nothing.
 
 - By hand, on the server: `bin/deploy-ephemeral-web.sh <tag>`.
 - Rollback: deploy the previous tag (the workflow, or the script by hand).
