@@ -9,6 +9,10 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 The terms page promises a retention limit, so every log and backup the repo controls has to be gone by a known age, not just rotated by size.
 
 - nginx logs straight to `/dev/stdout` and `/dev/stderr`, not `/var/log/nginx/*.log`. The official image symlinks those files to stdout, but nothing guarantees that `dhi.io/nginx` does. A real file inside the container would never rotate and would sit outside the retention below.
+- Container logs use Docker's `journald` log driver, and a journald drop-in (`config/journald-retention.conf`, rendered by `bin/setup-host.sh`) sets `MaxRetentionSec`. Docker's file drivers (`local`, `json-file`) only rotate by size, so they can't promise an age. With journald, one knob covers containers, cron jobs and the host.
+- `MaxRetentionSec` is `LOG_RETENTION_DAYS - 1` and `MaxFileSec=1day`. journald deletes a journal file only when its newest entry passes the limit, so entries live up to about one file's span longer. The day of margin keeps them under `LOG_RETENTION_DAYS`.
+- `ForwardToSyslog=no`: if rsyslog is installed, it would otherwise keep its own copies under logrotate's weekly x4 (about 5 weeks). `SystemMaxUse=2G` is only a disk safety cap.
+- Logs now survive container recreation (a deploy no longer wipes them), but they expire by age.
 
 ## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian
 
@@ -54,7 +58,7 @@ Its entrypoint needs sudo to bind port 80. It is the only long-running service w
 
 - Every long-running service sets `security_opt: [no-new-privileges:true]`.
 - Image tags come from required env vars (`${X:?}`), never `latest`, so `docker/update-images` only changes what `.env` says.
-- Container log rotation is set host-wide in `/etc/docker/daemon.json` (by `bin/setup-host.sh`), not per service.
+- Container log rotation is set host-wide in `/etc/docker/daemon.json` (by `bin/setup-host.sh`), not per service. Since 2026-12-03 it's the journald driver with age-based retention (see that entry).
 - PostgreSQL has a `pg_isready` healthcheck. Clients use `depends_on: condition: service_healthy`.
 
 (eded3c6)

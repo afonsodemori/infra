@@ -28,6 +28,7 @@ Every environment also runs nginx, PostgreSQL and (on demand) Certbot. The top-l
    - `SERVER_HOSTNAME` — must match one of the environment names above (e.g. `oci-prod`)
    - `INFRA_DIR`, `DATA_DIR` — host paths for config and data
    - `NODE_VERSION` — Node major for wrangler (e.g. `24`), installed by `bin/setup-host.sh`
+   - `LOG_RETENTION_DAYS` — days (2–30) logs are kept, applied by `bin/setup-host.sh`
    - `NGINX_VERSION` — nginx image tag
    - `CERTBOT_VERSION` — certbot/dns-cloudflare image tag
    - Image tags for the environment's services (e.g. `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`). None default to `latest`.

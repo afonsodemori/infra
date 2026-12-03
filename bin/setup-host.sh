@@ -27,6 +27,12 @@ source .env
 
 INFRA_DIR="${INFRA_DIR:?}"
 NODE_VERSION="${NODE_VERSION:?}"
+LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:?}"
+
+# Retention is promised on the terms page: whole days, 2 to 30
+if ! [[ $LOG_RETENTION_DAYS =~ ^[0-9]+$ ]] || ((LOG_RETENTION_DAYS < 2 || LOG_RETENTION_DAYS > 30)); then
+  die "LOG_RETENTION_DAYS must be a whole number from 2 to 30 (got '$LOG_RETENTION_DAYS')."
+fi
 
 # OCI hosts run Ubuntu; Debian works too. Only Docker's apt repo differs.
 os_id="$(. /etc/os-release && echo "$ID")"
@@ -79,8 +85,24 @@ if ! id -nG "$USER" | grep -qw docker; then
   warn "$USER is not in the docker group. See docs/operations.md."
 fi
 
-# Rotate container logs host-wide (applies to containers created after the restart).
-# Rewrite and restart only when the repo copy differs from what's installed.
+# Keep the journal (container logs, cron jobs, host) for at most LOG_RETENTION_DAYS.
+# Rewrite and restart only when the rendered copy differs from what's installed.
+journald_conf="/etc/systemd/journald.conf.d/retention.conf"
+journald_rendered="$(mktemp)"
+trap 'rm -f "$journald_rendered"' EXIT
+sed "s/{MAX_RETENTION_DAYS}/$((LOG_RETENTION_DAYS - 1))/" \
+  "$INFRA_DIR/config/journald-retention.conf" >"$journald_rendered"
+if sudo cmp -s "$journald_rendered" "$journald_conf"; then
+  log "$journald_conf up to date."
+else
+  log "Updating $journald_conf and restarting systemd-journald..."
+  sudo install -d -m 0755 "$(dirname "$journald_conf")"
+  sudo install -m 0644 "$journald_rendered" "$journald_conf"
+  sudo systemctl restart systemd-journald
+fi
+
+# Send container logs to the journal host-wide (applies to containers created
+# after the restart). Rewrite and restart only when the repo copy differs.
 daemon_json="/etc/docker/daemon.json"
 if sudo cmp -s "$INFRA_DIR/config/docker-daemon.json" "$daemon_json"; then
   log "$daemon_json up to date."

@@ -81,7 +81,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, together
 
 Certbot uses the `ondemand` profile, so `make up` does not start it. It runs through `bin/certbot.sh`.
 
-Every long-running service sets `security_opt: [no-new-privileges:true]`, except pgadmin (its entrypoint needs sudo). Image tags come from required env vars (`${X:?}`), never `latest`. Log rotation is set host-wide in `/etc/docker/daemon.json` (written by `bin/setup-host.sh`), not per service.
+Every long-running service sets `security_opt: [no-new-privileges:true]`, except pgadmin (its entrypoint needs sudo). Image tags come from required env vars (`${X:?}`), never `latest`. Container logs go to the systemd journal (`/etc/docker/daemon.json`, `log-driver: journald`), set host-wide by `bin/setup-host.sh`, not per service. The journal keeps entries for at most `LOG_RETENTION_DAYS` (drop-in rendered from `config/journald-retention.conf`).
 
 Adding a new service means creating `docker/compose/<service>/compose.yml` (or `compose.<env>.yml`) and adding an `include:` entry to the relevant top-level compose file(s). Full steps are in [docs/operations.md](docs/operations.md).
 
@@ -134,4 +134,5 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`. Own values per environment
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)
+- `LOG_RETENTION_DAYS` — Days (2–30) the journal keeps container, cron and host logs. Applied by `bin/setup-host.sh`
 - `PG_BACKUP_*` — Backup directory, retention days and compose service for `bin/postgres-backup.sh`
