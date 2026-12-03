@@ -144,9 +144,16 @@ if grep -qi "not authenticated" <<<"$whoami"; then
   warn "wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2."
 fi
 
-# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data
+# Data dirs. nginx/dist belongs to the ops user, so bin/update-nginx-assets.sh
+# (run from cron on cert renewal) writes it without sudo. Older hosts have it,
+# and the files in it, owned by root: converge them.
 # (Cron jobs log to the journal: journalctl -t <job>.)
 log "Creating data directories..."
+nginx_dist="${DATA_DIR:?}/nginx/dist"
+sudo install -d -o "$USER" -g "$USER" -m 0755 "$nginx_dist"
+sudo find "$nginx_dist" -mindepth 1 -maxdepth 1 -type f ! -user "$USER" -exec chown "$USER:$USER" {} +
+
+# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data
 case "${SERVER_HOSTNAME:?}" in
   oci-staging)
     sudo install -d -o 1000 -g 1000 -m 0750 "${DATA_DIR:?}/ephemeral-web-staging"

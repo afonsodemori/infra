@@ -7,8 +7,8 @@ services:
       - ../../nginx/sites-available:/etc/nginx/sites-available:ro
       - ../../nginx/sites-enabled:/etc/nginx/conf.d:ro
       - ${DATA_DIR:?}/letsencrypt/data:/etc/letsencrypt:ro
-      - ${DATA_DIR:?}/nginx/dist/health.json:/usr/share/nginx/html/health.json:ro
-      - ${DATA_DIR:?}/nginx/dist/404.html:/usr/share/nginx/html/404.html:ro
+      # The whole directory, not single files: see docs/decisions.md (2026-12-03)
+      - ${DATA_DIR:?}/nginx/dist:/usr/share/nginx/html:ro
     tmpfs:
       - /run:mode=1777
     ports:
