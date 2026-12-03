@@ -3,6 +3,7 @@
   "dockerComposeFile": "compose.yml",
   "service": "app",
   "workspaceFolder": "/infra",
+  "postCreateCommand": "bash .devcontainer/install.sh",
 
   "customizations": {
     "vscode": {

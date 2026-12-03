@@ -1,0 +1,58 @@
+#!/bin/bash
+
+# docker shim for the devcontainer, which has no docker (see docs/operations.md).
+# Handles only what bin/postgres-*.sh need:
+#   docker compose [-f <file>]... exec [-T] <service> <cmd...>
+# and runs <cmd...> here, pointed at the <service> container
+# (PGHOST/MYSQL_HOST=<service>). Everything else is refused.
+
+set -euo pipefail
+
+die() {
+  echo "docker shim (devcontainer): $*" >&2
+  exit 1
+}
+
+unsupported() { die "only 'compose exec' is supported here (got: docker $*)."; }
+
+args=("$@")
+[[ "${1:-}" == "compose" ]] || unsupported "${args[@]}"
+shift
+
+# compose's global options, then the exec subcommand
+found_exec=""
+while (($#)); do
+  case "$1" in
+    -f | --file | -p | --project-name | --progress | --profile | --env-file | --project-directory)
+      (($# >= 2)) || unsupported "${args[@]}"
+      shift 2
+      ;;
+    --file=* | --project-name=* | --progress=* | --profile=* | --env-file=* | --project-directory=*) shift ;;
+    exec)
+      found_exec=1
+      shift
+      break
+      ;;
+    *) unsupported "${args[@]}" ;;
+  esac
+done
+[[ -n "$found_exec" ]] || unsupported "${args[@]}"
+
+# exec's options: no TTY here anyway
+while (($#)); do
+  case "$1" in
+    -T | --no-TTY | -i | --interactive) shift ;;
+    -*) die "unsupported exec option '$1' (got: docker ${args[*]})." ;;
+    *) break ;;
+  esac
+done
+
+service="${1:-}"
+(($# >= 2)) || die "usage: docker compose exec [-T] <service> <cmd...>"
+shift
+
+if ! getent hosts "$service" >/dev/null; then
+  die "service '$service' isn't running. Add it to COMPOSE_PROFILES in .devcontainer/.env, then rebuild the container."
+fi
+
+PGHOST="$service" MYSQL_HOST="$service" exec "$@"

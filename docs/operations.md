@@ -103,6 +103,19 @@ make docker/force-recreate # recreate all containers
 
 Logs live in the systemd journal and are deleted after `LOG_RETENTION_DAYS` (2–30). `make logs` and `docker logs` read them back. Directly: `journalctl CONTAINER_NAME=<container> --since -1h`. Cron jobs pipe their output to `systemd-cat -t <job>`, so read them with `journalctl -t <job>`. After changing `LOG_RETENTION_DAYS`, rerun `bin/setup-host.sh`.
 
+## Local databases (devcontainer)
+
+The devcontainer can run PostgreSQL and MySQL next to the `app` container, at the servers' versions, for testing scripts like `bin/postgres-backup.sh` and `bin/postgres-restore.sh`. They're off unless you ask for them.
+
+- **Setup:** copy `.devcontainer/.env.example` to `.devcontainer/.env`. The file is required (it's gitignored), and its `DATABASE_POSTGRES_VERSION` and `SNIPPETBOX_MYSQL_VERSION` must be set even when the databases are off.
+- **On/off:** set `COMPOSE_PROFILES` in `.devcontainer/.env` to `postgres`, `mysql`, `postgres,mysql` or nothing, then rebuild the container. If a database you removed keeps running, stop it from the host: `docker compose -f .devcontainer/compose.yml --profile <name> stop <name>`.
+- **Connecting:** `psql`, `pg_dump` and `pg_restore` reach the `postgres` service with no flags (`PGHOST`/`PGUSER`/`PGPASSWORD` are set). `mysql` and `mysqldump` reach the `mysql` service as root (`~/.my.cnf`). The credentials are dev-only (`postgres`/`postgres`, root `mysql`, `snippetbox`/`snippetbox`). No ports are published to the host.
+- **Clients:** `.devcontainer/install.sh` (the `postCreateCommand`) installs `postgresql-client-<major>` from PGDG (Debian's is older, and `pg_dump` refuses a newer server) and `mariadb-client`.
+- **docker shim:** there's no docker in the devcontainer. `install.sh` links `.devcontainer/bin/docker` as `docker`. It runs `docker compose … exec [-T] <service> <cmd>` locally against that service and refuses everything else, so the backup and restore scripts run unchanged. Nothing else in `bin/` or the Makefile works here.
+- **R2 uploads are real:** if wrangler is logged in here, `bin/postgres-backup.sh` uploads to the shared `backup` bucket, as `postgres/<timestamp>_$SERVER_HOSTNAME.tgz`. To test without uploading, take wrangler off `PATH`: `PATH="$(tr ':' '\n' <<<"$PATH" | grep -v nvm | paste -sd:)" NVM_DIR=/nonexistent bin/postgres-backup.sh`. The script then keeps the local `.tgz` and exits 1 at the upload step.
+- **Script `.env`:** the repo-root `.env` needs `SERVER_HOSTNAME` and `PG_BACKUP_RETENTION_DAYS`. Backups go to `./backups/` (gitignored) unless `PG_BACKUP_BACKUP_DIR` says otherwise.
+- **Reset data:** from the host, `docker compose -f .devcontainer/compose.yml --profile postgres --profile mysql down -v` removes the `postgres-data` and `mysql-data` volumes. It also removes the shell history and Claude config volumes, so to reset only one database, remove its volume by name (`docker volume ls | grep -- -data`).
+
 ## Devcontainer images
 
 Built in GitHub Actions (`.github/workflows/devcontainers.yml`, manual trigger), or locally with `make devcontainers/<image>/build` (push) or `build-local`. See [docker/images/devcontainers/README.md](../docker/images/devcontainers/README.md).

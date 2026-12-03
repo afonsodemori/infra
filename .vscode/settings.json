@@ -3,6 +3,7 @@
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "files.autoSave": "onFocusChange",
   "files.associations": {
+    ".env.example": "dotenv",
     ".env.*.example": "dotenv"
   },
   "material-icon-theme.files.associations": {
