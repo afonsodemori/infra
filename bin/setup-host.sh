@@ -4,16 +4,8 @@
 # directories and the crontab.
 # Safe to rerun.
 
-# Exit immediately if a command exits with a non-zero status
-set -e
-
-# Prefix the script's own messages so they stand out from apt/npm output
-log() { echo "🤖 $*"; }
-warn() { echo "🤖 WARNING: $*" >&2; }
-die() {
-  echo "🤖 ERROR: $*" >&2
-  exit 1
-}
+# shellcheck source=lib/common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/common.sh"
 
 # nvm, dotfiles and group checks are per-user; sudo is used where root is needed
 if [[ $EUID -eq 0 ]]; then
@@ -22,17 +14,9 @@ fi
 
 NVM_VERSION="v0.41.0"
 
-cd "$(dirname "$0")/.."
-source .env
-
 INFRA_DIR="${INFRA_DIR:?}"
 NODE_VERSION="${NODE_VERSION:?}"
-LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:?}"
-
-# Retention is promised on the terms page: whole days, 2 to 30
-if ! [[ $LOG_RETENTION_DAYS =~ ^[0-9]+$ ]] || ((LOG_RETENTION_DAYS < 2 || LOG_RETENTION_DAYS > 30)); then
-  die "LOG_RETENTION_DAYS must be a whole number from 2 to 30 (got '$LOG_RETENTION_DAYS')."
-fi
+LOG_RETENTION_DAYS="$(require_days LOG_RETENTION_DAYS)"
 
 # OCI hosts run Ubuntu; Debian works too. Only Docker's apt repo differs.
 os_id="$(. /etc/os-release && echo "$ID")"
@@ -138,22 +122,25 @@ if [[ ! -s $NVM_DIR/nvm.sh ]]; then
   curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | bash
 fi
 
-# nvm isn't compatible with `set -e`. postgres-backup.sh uses nvm's `default` alias.
+# nvm isn't compatible with `set -eu`. load_wrangler (bin/lib/common.sh) uses nvm's `default` alias.
 # npm 11 skips dependency install scripts by default; wrangler needs these two.
 log "Installing node $NODE_VERSION and wrangler@latest..."
-set +e
+set +eu
+# shellcheck source=/dev/null
 source "$NVM_DIR/nvm.sh"
 nvm install "$NODE_VERSION" &&
   nvm alias default "$NODE_VERSION" &&
   npm install -g wrangler@latest --allow-scripts=esbuild,workerd
 rc=$?
-set -e
+set -eu
 if [[ $rc -ne 0 ]]; then
   die "Installing node $NODE_VERSION or wrangler failed."
 fi
 log "wrangler $(wrangler --version)"
 
-if wrangler whoami 2>&1 | grep -qi "not authenticated"; then
+# Capture first: wrangler may exit non-zero when logged out, which pipefail would turn into "logged in"
+whoami="$(wrangler whoami 2>&1 || true)"
+if grep -qi "not authenticated" <<<"$whoami"; then
   warn "wrangler is not logged in. Run 'wrangler login', or backups won't upload to R2."
 fi
 

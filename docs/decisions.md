@@ -4,6 +4,17 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Scripts stay in bash, with shared helpers in `bin/lib/common.sh`
+
+The `bin/` scripts are glue around CLIs (docker compose, pg_dump, wrangler, certbot), and bash is on every Debian/Ubuntu host with no extra deps, so they weren't rewritten in another language. They had been written one at a time and their copies of the setup code had drifted: two log styles, three levels of strict mode, compose as a word-split string or an array, three copies of the 2–30 day check and two of the nvm loader. Four scripts also ran `source .env` without `cd`ing to the repo root, so they only worked from `/fns/infra` (as cron starts them). All of that now lives in `bin/lib/common.sh`. Each script sources it and stays its own entrypoint (issue #1).
+
+- Logs use the `🤖` prefix with no timestamp, because the journal timestamps cron output.
+- `.env` is sourced plainly, not with `set -a`. Scripts decide what reaches child processes: `deploy-ephemeral-web.sh` unsets its tag variable so compose reads the tag from `.env`.
+- `deploy-ephemeral-web.sh` (an SSH forced command) was only switched over to the lib. Its validation, rollback and `flock` on its own file are unchanged. `env VAR=… compose` can't call a function, so the pull exports the tag in a subshell instead.
+- `setup-host.sh` keeps its own nvm block (it installs nvm) inside `set +eu`/`set -eu`. It captures `wrangler whoami` before grepping, because under pipefail a non-zero exit would hide the "not logged in" warning.
+- The ephemeral-web service-name `case` stays duplicated in `deploy-ephemeral-web.sh` and `setup-host.sh`. It's in only two places.
+- The Makefile keeps its own `COMPOSE`, because Make can't source bash.
+
 ## 2026-12-03 — Production ephemeral hosts aren't proxied by Cloudflare
 
 `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` are DNS only in Cloudflare: visitors connect to the server directly. Only staging goes through Cloudflare (Zero Trust). Cloudflare's shared edge IPs are sometimes blocked by ISPs in Spain, which makes proxied sites unreachable there, at times for hours. Serving production straight from the server takes that dependency out of the visitor's path. Staging stays proxied because it needs Cloudflare Access and has no public visitors. Certificates still use Cloudflare DNS-01, and production keeps `client_max_body_size 100M` to match staging.
@@ -102,7 +113,7 @@ Crontabs use `/fns/infra` and `/fns/data`. (1383d2b)
 
 ## 2026-12-01 — `postgres-backup.sh` finds wrangler through nvm, not a hardcoded path
 
-The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz` and exits 1. (Until 2026-12-03 it also skipped the retention prune. The prune now runs first, see that entry.)
+The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz` and exits 1. (Since 2026-12-03 the lookup is `load_wrangler` in `bin/lib/common.sh`, shared with `r2-lifecycle.sh`.) (Until 2026-12-03 it also skipped the retention prune. The prune now runs first, see that entry.)
 
 ## 2026-11-28 — nginx resolves upstreams at request time
 

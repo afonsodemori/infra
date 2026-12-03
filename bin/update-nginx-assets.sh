@@ -1,6 +1,7 @@
 #!/bin/bash
 
-source .env
+# shellcheck source=lib/common.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/lib/common.sh"
 
 data_dir="${DATA_DIR:?}"
 infra_dir="${INFRA_DIR:?}"
