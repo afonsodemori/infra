@@ -75,7 +75,9 @@ case $command in
             usage
         fi
         ensure_credentials_file_exists
-        eval "certbot certonly \
+        # -v: certbot's debug log isn't kept (see docs/decisions.md, 2026-12-03),
+        # so the console output, which reaches the journal, has to explain failures
+        eval "certbot certonly -v \
             --dns-cloudflare \
             --dns-cloudflare-credentials $cloudflare_secret_path \
             --dns-cloudflare-propagation-seconds ${PROPAGATION_SECONDS:?} \
@@ -84,7 +86,7 @@ case $command in
 
     renew)
         ensure_credentials_file_exists
-        eval "certbot renew"
+        eval "certbot renew -v"
         ;;
 
     revoke)
