@@ -106,7 +106,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 - `snippets/security.conf`, `proxy.conf`, `ssl-common.conf`, `real-ip-cloudflare.conf` — Reusable includes
 - `html/404.html` — 404 template (`{HOSTNAME}` placeholder)
 
-`make update-nginx-assets` renders `404.html` and generates `health.json` into `$DATA_DIR/nginx/dist/`, which is mounted into the nginx container.
+`make update-nginx-assets` renders `404.html` and generates `health.json` into `$DATA_DIR/nginx/dist/` on the host (no container, no sudo: `bin/setup-host.sh` gives that directory to the ops user). nginx mounts the whole directory as its html root.
 
 To add a new vhost: create in `sites-available/`, symlink in `sites-enabled/` on the server, run `make nginx-reload`.
 

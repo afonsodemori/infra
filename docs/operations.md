@@ -17,7 +17,7 @@ TODO: document the first-time host setup that comes before this (creating `ops`,
 ### Steps
 
 1. In the repo, `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
-2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, app data directories, and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to the journal (`journalctl -t certbot`, `journalctl -t postgres-backup`).
+2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, data directories (`$DATA_DIR/nginx/dist`, owned by `ops`, and the apps' own), and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to the journal (`journalctl -t certbot`, `journalctl -t postgres-backup`).
 3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 4. Issue certificates (see below), then `make up`.
 5. `wrangler login` (once per host; the backups upload to R2 with it).

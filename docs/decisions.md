@@ -4,6 +4,13 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — nginx assets are written on the host
+
+`bin/update-nginx-assets.sh` used to start an `alpine:latest` container just to write `health.json` and `404.html`, because `$DATA_DIR/nginx/dist` was root-owned. It broke the pinned-tags rule, and the script runs from cron (`bin/certbot.sh renew` → `make nginx-reload`), where `sudo` would hang on a password prompt. Now `bin/setup-host.sh` gives the directory (and any root-owned files in it) to the ops user, and the script writes the files directly (issue #2).
+
+- Each file is written to a temp file in the same directory, made 0644 (nginx runs as uid 65532), then `mv`'d into place, so nginx never serves a half-written file.
+- nginx mounts the **directory** (`dist` → `/usr/share/nginx/html`), not the two files. A single-file bind mount pins the inode, so after an `mv` the container would keep serving the old file until it was recreated. Don't switch back to file mounts. Only `/health.json` (and `/404.html` internally) are reachable: `default.conf` returns 404 for everything else, so the temp files are never served.
+
 ## 2026-12-03 — Scripts stay in bash, with shared helpers in `bin/lib/common.sh`
 
 The `bin/` scripts are glue around CLIs (docker compose, pg_dump, wrangler, certbot), and bash is on every Debian/Ubuntu host with no extra deps, so they weren't rewritten in another language. They had been written one at a time and their copies of the setup code had drifted: two log styles, three levels of strict mode, compose as a word-split string or an array, three copies of the 2–30 day check and two of the nvm loader. Four scripts also ran `source .env` without `cd`ing to the repo root, so they only worked from `/fns/infra` (as cron starts them). All of that now lives in `bin/lib/common.sh`. Each script sources it and stays its own entrypoint (issue #1).
