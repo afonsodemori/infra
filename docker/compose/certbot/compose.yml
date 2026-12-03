@@ -7,7 +7,6 @@ services:
       PROPAGATION_SECONDS: ${CERTBOT_PROPAGATION_SECONDS:?}
     volumes:
       - ${DATA_DIR:?}/letsencrypt/data:/etc/letsencrypt
-      - ${DATA_DIR:?}/letsencrypt/logs:/var/log/letsencrypt
       - ./entrypoint.sh:/entrypoint.sh:ro
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     security_opt:

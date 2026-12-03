@@ -83,7 +83,7 @@ TODO: `$DATA_DIR/ephemeral-web-staging` and `$DATA_DIR/ephemeral-web` (SQLite DB
 
 ## Certificates
 
-Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `new -d <domain> [-d ...]`, `renew`, `revoke -d <domain>`, `delete`, `certificates`. After `new`/`renew` it chowns the certs to the nginx UID (65532). After `new`/`renew`/`revoke`/`delete` it runs `make nginx-reload`. Renewal runs weekly from the crontab, and logs go to the journal (`journalctl -t certbot`).
+Handled by `bin/certbot.sh <cmd>` (Cloudflare DNS-01). Commands: `register`, `new -d <domain> [-d ...]`, `renew`, `revoke -d <domain>`, `delete`, `certificates`. After `new`/`renew` it chowns the certs to the nginx UID (65532). After `new`/`renew`/`revoke`/`delete` it runs `make nginx-reload`. Renewal runs weekly from the crontab, and logs go to the journal (`journalctl -t certbot`). Certbot's own debug log isn't kept: it lives in the throwaway container.
 
 ## Backups and restore
 

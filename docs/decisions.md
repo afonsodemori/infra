@@ -13,6 +13,7 @@ The terms page promises a retention limit, so every log and backup the repo cont
 - `MaxRetentionSec` is `LOG_RETENTION_DAYS - 1` and `MaxFileSec=1day`. journald deletes a journal file only when its newest entry passes the limit, so entries live up to about one file's span longer. The day of margin keeps them under `LOG_RETENTION_DAYS`.
 - `ForwardToSyslog=no`: if rsyslog is installed, it would otherwise keep its own copies under logrotate's weekly x4 (about 5 weeks). `SystemMaxUse=2G` is only a disk safety cap.
 - Cron jobs pipe their output to `systemd-cat -t <job>` instead of appending to `$DATA_DIR/crontab/*.log`, which nothing ever rotated.
+- certbot's `/var/log/letsencrypt` is no longer mounted from `$DATA_DIR/letsencrypt/logs`. Certbot keeps up to 1000 rotated log files and nothing pruned them. Its container runs with `--rm`, so the debug log goes away with it, and its stdout still reaches the journal. To debug a failing renewal, run `bin/certbot.sh renew` by hand and read the output.
 - Logs now survive container recreation (a deploy no longer wipes them), but they expire by age.
 
 ## 2026-12-03 — Hosts run Ubuntu, the devcontainer stays on Debian
