@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# postCreateCommand: database clients, shellcheck and the docker shim. Safe to rerun.
+# postCreateCommand: database clients, lint tools and the docker shim. Safe to rerun.
 # The shared debian-13 image stays lean; these are only for this project.
 
 set -Eeuo pipefail
@@ -23,12 +23,14 @@ if [[ ! -f /etc/apt/sources.list.d/pgdg.list ]]; then
     sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
 fi
 
-# `make lint` needs shellcheck (shfmt comes with the debian-13 image).
-# These are Debian's versions; CI pins its own (.github/workflows/lint.yml).
-log "Installing postgresql-client-${pg_major}, mariadb-client and shellcheck..."
+log "Installing postgresql-client-${pg_major} and mariadb-client..."
 sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-  "postgresql-client-${pg_major}" mariadb-client shellcheck >/dev/null
+  "postgresql-client-${pg_major}" mariadb-client >/dev/null
+
+# `make lint`: the same pinned shellcheck and shfmt as CI. /usr/local/bin comes
+# before /usr/bin in PATH, so they win over the image's (older) Debian shfmt.
+sudo bash "$devcontainer_dir/../.github/install-lint-tools.sh" /usr/local/bin
 
 # mysql/mysqldump connect to the mysql service as root without flags.
 # MySQL's certificate is self-signed, which MariaDB 11.x clients reject by default.
