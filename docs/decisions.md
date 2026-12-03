@@ -4,6 +4,16 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-03 — Shell lint: pinned shellcheck/shfmt, files found by `shfmt -f .`
+
+`make lint` runs shellcheck and `shfmt -d`, and the Lint workflow runs it on every push and PR (issue #4).
+
+- CI downloads shellcheck and shfmt at pinned versions and checks their SHA-256 sums, instead of using the runner's preinstalled shellcheck, whose version changes under us (the same rule as images: no `latest`). Bump both the version and the sum in `lint.yml`. The devcontainer uses Debian's packages, which are older; CI is the reference.
+- The file list is `shfmt -f .`, not globs, so files without a `.sh` extension (`.devcontainer/bin/docker`) and new scripts are linted without editing the workflow. The `bashrc.d` files have no shebang, so they carry `# shellcheck shell=bash`.
+- `.editorconfig` sets `switch_case_indent = true` in a `[[shell]]` section. That section is shfmt-only syntax that matches every file shfmt detects as shell, so the extensionless shim gets the same style. Indented `case` branches were already the scripts' style, so only the certbot entrypoint was reformatted. Don't turn the setting into an `[*.sh]` section: the shim would then be formatted differently.
+- `.shellcheckrc` sets `source-path=SCRIPTDIR`, so `# shellcheck source=lib/common.sh` resolves from each script's own folder in CI and in editors alike.
+- shellcheck's SC2337 caught `cmd | grep -q` under `pipefail`: grep exits on the first match, and if `cmd` then dies of SIGPIPE, the pipeline fails and the `if` takes the wrong branch. `r2-lifecycle.sh` and `setup-host.sh` now feed grep with `<<<` instead.
+
 ## 2026-12-03 — nginx assets are written on the host
 
 `bin/update-nginx-assets.sh` used to start an `alpine:latest` container just to write `health.json` and `404.html`, because `$DATA_DIR/nginx/dist` was root-owned. It broke the pinned-tags rule, and the script runs from cron (`bin/certbot.sh renew` → `make nginx-reload`), where `sudo` would hang on a password prompt. Now `bin/setup-host.sh` gives the directory (and any root-owned files in it) to the ops user, and the script writes the files directly (issue #2).

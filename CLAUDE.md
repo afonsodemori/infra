@@ -36,6 +36,7 @@ make nginx-reload              # Generate nginx assets, test config, and reload
 make docker/update-images      # Pull latest images (incl. ondemand profile), restart and reload nginx
 make docker/force-recreate     # Force recreate all containers
 make update-nginx-assets       # Generate health.json and 404.html into $DATA_DIR/nginx/dist
+make lint                      # shellcheck + shfmt -d on every shell file (no .env needed)
 ```
 
 ### Devcontainer Image Builds
@@ -63,6 +64,8 @@ bin/deploy-ephemeral-web.sh <tag>     # Deploy an ephemeral-web image tag (SSH f
 ```
 
 Every script starts by sourcing `bin/lib/common.sh`, which sets strict mode (`set -Eeuo pipefail`), `cd`s to the repo root, sources `.env` and defines `log`/`warn`/`die`, `compose` (`docker compose -f compose.$SERVER_HOSTNAME.yml`), `require_days` (the 2–30 retention check) and `load_wrangler` (finds wrangler through nvm). So the scripts run from any directory. New scripts should use it too, not copy its parts.
+
+Every shell file must pass `make lint`: shellcheck, plus shfmt with the style from `.editorconfig` (2 spaces, indented `case` branches). It checks every file `shfmt -f .` finds, by extension or shebang. The Lint workflow (`.github/workflows/lint.yml`) runs it on every push and PR with pinned tool versions. A line starting with `# shellcheck` is read as a directive, so don't start ordinary comments with that word.
 
 ## Architecture
 

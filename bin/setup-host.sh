@@ -66,7 +66,7 @@ else
   sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 
-if ! id -nG "$USER" | grep -qw docker; then
+if ! grep -qw docker <<<"$(id -nG "$USER")"; then
   warn "$USER is not in the docker group. See docs/operations.md."
 fi
 

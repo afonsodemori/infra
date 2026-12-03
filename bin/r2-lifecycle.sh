@@ -19,7 +19,9 @@ command -v wrangler >/dev/null 2>&1 || die "wrangler not found. Run bin/setup-ho
 # R2 deletes expired objects up to a day late, hence one day of margin
 expire_days=$((retention_days - 1))
 
-if wrangler r2 bucket lifecycle list "${bucket}" | grep -qw "${rule}"; then
+# Not piped into grep -q: with pipefail, grep exiting early can fail the pipeline
+rules="$(wrangler r2 bucket lifecycle list "${bucket}")"
+if grep -qw "${rule}" <<<"${rules}"; then
   log "Removing the current ${rule} rule..."
   wrangler r2 bucket lifecycle remove "${bucket}" --name "${rule}"
 fi

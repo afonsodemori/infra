@@ -1,0 +1,50 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: Shell (shellcheck + shfmt)
+    runs-on: ubuntu-latest
+    env:
+      # Pinned, not the runner's preinstalled shellcheck (see docs/decisions.md).
+      # The sums are the release assets' SHA-256 digests on GitHub.
+      SHELLCHECK_VERSION: v0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+      SHFMT_VERSION: v3.15.0
+      SHFMT_SHA256: f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install shellcheck and shfmt
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+
+          sc="shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          curl -fsSLO "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/${sc}"
+          echo "${SHELLCHECK_SHA256}  ${sc}" | sha256sum -c -
+          tar -xJf "$sc"
+          install -m 0755 "shellcheck-${SHELLCHECK_VERSION}/shellcheck" "$bin/shellcheck"
+
+          sf="shfmt_${SHFMT_VERSION}_linux_amd64"
+          curl -fsSLO "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/${sf}"
+          echo "${SHFMT_SHA256}  ${sf}" | sha256sum -c -
+          install -m 0755 "$sf" "$bin/shfmt"
+
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          shellcheck --version
+          shfmt --version
+
+      - name: Lint
+        run: make lint

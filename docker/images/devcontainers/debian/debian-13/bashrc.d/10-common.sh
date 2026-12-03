@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 alias ll='ls -alFh'
 alias c='clear'
 

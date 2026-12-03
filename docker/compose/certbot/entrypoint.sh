@@ -16,7 +16,7 @@ usage() {
 ensure_credentials_file_exists() {
   cloudflare_secret_path="/tmp/cloudflare.ini"
   if [ ! -f "$cloudflare_secret_path" ]; then
-    echo "dns_cloudflare_api_token=${CLOUDFLARE_API_TOKEN:?}" > "$cloudflare_secret_path"
+    echo "dns_cloudflare_api_token=${CLOUDFLARE_API_TOKEN:?}" >"$cloudflare_secret_path"
     chmod 0600 "$cloudflare_secret_path"
   fi
 }
@@ -35,11 +35,11 @@ while [ "$n" -gt 0 ]; do
 
   case $arg in
 
-    register|new|renew|revoke|delete|certificates)
+    register | new | renew | revoke | delete | certificates)
       command="$arg"
       ;;
 
-    -d|--domain)
+    -d | --domain)
       if [ "$n" -eq 0 ]; then
         echo "[!] MISSING VALUE FOR ${arg}"
         echo
@@ -50,7 +50,7 @@ while [ "$n" -gt 0 ]; do
       n=$((n - 1))
       ;;
 
-    -h|--help|help)
+    -h | --help | help)
       usage
       ;;
 
@@ -83,41 +83,41 @@ fi
 
 case $command in
 
-    register)
-        certbot register -m "${EMAIL_ADDRESS:?}" --agree-tos --no-eff-email
-        ;;
+  register)
+    certbot register -m "${EMAIL_ADDRESS:?}" --agree-tos --no-eff-email
+    ;;
 
-    new)
-        if [ $# -eq 0 ]; then
-            usage
-        fi
-        ensure_credentials_file_exists
-        # -v: certbot's debug log isn't kept (see docs/decisions.md, 2026-12-03),
-        # so the console output, which reaches the journal, has to explain failures
-        certbot certonly -v \
-            --dns-cloudflare \
-            --dns-cloudflare-credentials "$cloudflare_secret_path" \
-            --dns-cloudflare-propagation-seconds "${PROPAGATION_SECONDS:?}" \
-            "$@"
-        ;;
+  new)
+    if [ $# -eq 0 ]; then
+      usage
+    fi
+    ensure_credentials_file_exists
+    # -v: certbot's debug log isn't kept (see docs/decisions.md, 2026-12-03),
+    # so the console output, which reaches the journal, has to explain failures
+    certbot certonly -v \
+      --dns-cloudflare \
+      --dns-cloudflare-credentials "$cloudflare_secret_path" \
+      --dns-cloudflare-propagation-seconds "${PROPAGATION_SECONDS:?}" \
+      "$@"
+    ;;
 
-    renew)
-        ensure_credentials_file_exists
-        certbot renew -v
-        ;;
+  renew)
+    ensure_credentials_file_exists
+    certbot renew -v
+    ;;
 
-    revoke)
-        if [ $# -eq 0 ]; then
-            usage
-        fi
-        certbot revoke "$@"
-        ;;
+  revoke)
+    if [ $# -eq 0 ]; then
+      usage
+    fi
+    certbot revoke "$@"
+    ;;
 
-    delete)
-        certbot delete
-        ;;
+  delete)
+    certbot delete
+    ;;
 
-    certificates)
-        certbot certificates
-        ;;
+  certificates)
+    certbot certificates
+    ;;
 esac
