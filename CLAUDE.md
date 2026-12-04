@@ -145,7 +145,7 @@ Copy the relevant `.env.{environment}.example` (e.g. `.env.oci-prod.example`) to
 - `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG` — Required image tags for psono, uptime-kuma and wg-easy
 - `EPHEMERAL_WEB_[STAGING_]TAG` — ephemeral-web image tag (`STAGING_` on oci-staging only, same for the variables below). `bin/deploy-ephemeral-web.sh` rewrites it on each deploy, so don't bump it by hand
 - `EPHEMERAL_WEB_[STAGING_]{APP,SHORT,CONTENT}_URL` — ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
-- `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GITHUB_CLIENT_ID,OAUTH_GITHUB_CLIENT_SECRET,ADMIN_GITHUB_IDS}` — ephemeral-web's session secret, GitHub OAuth app and admin IDs, passed as `NUXT_*`. Own values per environment
+- `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GOOGLE_CLIENT_ID,OAUTH_GOOGLE_CLIENT_SECRET,ADMIN_USERS}` — ephemeral-web's session secret, Google OAuth client and admins (`provider:id` entries, optional), passed as `NUXT_*`. Own values per environment
 - `EPHEMERAL_WEB_[STAGING_]{EMAIL_API_KEY,EMAIL_FROM,ABUSE_NOTIFY_TO}` — ephemeral-web's abuse report emails (Resend), passed as `NUXT_*`. Required in production, optional on staging (without the key the app only logs them)
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION` — Shared database
 - `NODE_VERSION` — Node major that `bin/setup-host.sh` installs via nvm for wrangler (R2 backup uploads)

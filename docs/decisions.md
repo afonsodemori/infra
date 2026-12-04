@@ -4,6 +4,14 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-04 — ephemeral-web signs in with Google; `NUXT_ADMIN_USERS` is optional
+
+ephemeral-web replaced GitHub login with Google (ephemeral-web#54). Its env changed from `NUXT_OAUTH_GITHUB_*` + `NUXT_ADMIN_GITHUB_IDS` to `NUXT_OAUTH_GOOGLE_*` + `NUXT_ADMIN_USERS`, so the `.env` variables became `EPHEMERAL_WEB_[STAGING_]OAUTH_GOOGLE_CLIENT_{ID,SECRET}` and `EPHEMERAL_WEB_[STAGING_]ADMIN_USERS`.
+
+- `ADMIN_USERS` uses `:-`, not `:?`. Its entries are `google:<sub>`, and you only learn your `sub` after your first sign-in, so a required value would block the first deploy. Without it the app runs normally; admins are only exempt from the create quota.
+- Images built before ephemeral-web#54 read the old GitHub variables, so with this compose they start without a login provider. Roll this out together with deploying an image that includes #54, and don't roll back past it.
+- Fill the Google variables in `.env` right after `git pull` on each server: a missing `:?` variable makes every compose command on that server fail, cron's backups and certbot renewals included.
+
 ## 2026-12-03 — ephemeral-web's healthcheck uses the app's `/health.json`, and `NUXT_ENVIRONMENT` lives in compose
 
 ephemeral-web added `/health.json` (ephemeral-web#52). It answers on every host, including `127.0.0.1:3000`, and returns 503 when the app can't query its SQLite database. `/robots.txt` only showed that Node was serving.
