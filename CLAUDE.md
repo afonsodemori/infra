@@ -111,7 +111,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 
 `make update-nginx-assets` renders `404.html` and generates `health.json` into `$DATA_DIR/nginx/dist/` on the host (no container, no sudo: `bin/setup-host.sh` gives that directory to the ops user). nginx mounts the whole directory as its html root.
 
-To add a new vhost: create in `sites-available/`, symlink in `sites-enabled/` on the server, run `make nginx-reload`.
+To add a new vhost: create in `sites-available/` (with its own port-80 `server` that 301s its names to HTTPS: `default.conf` closes unknown hosts on port 80 with 444), symlink in `sites-enabled/` on the server, run `make nginx-reload`. nginx configs use 4-space indentation.
 
 Proxy to containers via a variable (`set $upstream http://<service>:<port>; proxy_pass $upstream;`), not a literal `proxy_pass http://<service>:<port>;`, and keep upstreams as bare `http://host:port` (no URI path). Why: see the 2026-11-28 entry in [docs/decisions.md](docs/decisions.md).
 

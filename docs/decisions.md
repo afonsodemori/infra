@@ -4,6 +4,17 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-04 — HTTP and `www.` redirect only known hostnames
+
+`default.conf`'s port-80 `default_server` used to 308-redirect any request to `https://$host$request_uri`. Scanners hitting the bare IP or sending made-up `Host` headers got a redirect echoing their input back, and it confirmed there was a live web server.
+
+- Each vhost now has its own port-80 `server` listing its names, which 301s to HTTPS. Single-name blocks redirect to the literal hostname. Blocks with several names use `$host`, which is safe because the block only matches the names it lists. `default.conf` does the same for the servers' own names (`oci-{prod,staging,labs}.afonso.dev`, `ion-vps.afonso.dev`).
+- The port-80 `default_server` returns 444: nginx closes the connection without a response. Its 443 catch-all (404 page, `/health.json`) is unchanged.
+- 301 rather than 308: what was asked for. The only cost is that a client may retry a redirected POST as a GET, and nothing POSTs over plain HTTP.
+- `www.` is stripped for the apex domains: `www.jrbaena.com`, `www.meteosaucana.es` and `www.fns.fyi` each have one `server` on ports 80 and 443 that 301s to `https://<apex>`. It uses the apex's certificate, which covers `www.` (`*.apex`, or an explicit `www.fns.fyi` in the ephemeral certificate). The 443 listener is needed even though the certificate covers the name: nginx picks the `server` by name first and then uses that block's certificate, so without it `https://www.…` landed on the catch-all with the `afonso.dev` certificate.
+- `www.` on deeper names (e.g. `www.api.afonso.dev`) isn't handled: a one-level wildcard like `*.afonso.dev` can't cover it, so it gets the catch-all.
+- A new vhost needs its own port-80 block, or plain HTTP to it gets 444.
+
 ## 2026-12-04 — ephemeral-web signs in with Google; `NUXT_ADMIN_USERS` is optional
 
 ephemeral-web replaced GitHub login with Google (ephemeral-web#54). Its env changed from `NUXT_OAUTH_GITHUB_*` + `NUXT_ADMIN_GITHUB_IDS` to `NUXT_OAUTH_GOOGLE_*` + `NUXT_ADMIN_USERS`, so the `.env` variables became `EPHEMERAL_WEB_[STAGING_]OAUTH_GOOGLE_CLIENT_{ID,SECRET}` and `EPHEMERAL_WEB_[STAGING_]ADMIN_USERS`.
@@ -63,7 +74,7 @@ The devcontainer can run `postgres` and `mysql` services (official images, at th
 
 `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` are DNS only in Cloudflare: visitors connect to the server directly. Only staging goes through Cloudflare (Zero Trust). Cloudflare's shared edge IPs are sometimes blocked by ISPs in Spain, which makes proxied sites unreachable there, at times for hours. Serving production straight from the server takes that dependency out of the visitor's path. Staging stays proxied because it needs Cloudflare Access and has no public visitors. Certificates still use Cloudflare DNS-01, and production keeps `client_max_body_size 100M` to match staging.
 
-nginx publishes port 80 (on every server, the compose file is shared) so `default.conf` can 308-redirect plain-HTTP requests to HTTPS. Cloudflare used to do that, and short links (`fns.fyi`) are often typed or pasted without `https://`. Nothing else uses port 80: certificates come from DNS-01.
+nginx publishes port 80 (on every server, the compose file is shared) so plain-HTTP requests can be redirected to HTTPS (each vhost's own port-80 block since 2026-12-04, see that entry; at first a 308 catch-all in `default.conf`). Cloudflare used to do that, and short links (`fns.fyi`) are often typed or pasted without `https://`. Nothing else uses port 80: certificates come from DNS-01.
 
 ## 2026-12-03 — The ephemeral staging vhost restores the visitor IP from Cloudflare
 
