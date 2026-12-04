@@ -34,7 +34,7 @@ After editing `config/crontab.$SERVER_HOSTNAME`, run `bin/install-crontab.sh` on
 ## Add a vhost
 
 1. Create `docker/nginx/sites-available/<name>.conf`. Proxy through a variable: `set $upstream http://<service>:<port>; proxy_pass $upstream;` (see [decisions.md](decisions.md)). Include `snippets/ssl-common.conf` and `snippets/proxy.conf`. Add a second `server` on port 80 (`listen 80; listen [::]:80;`) with the same names that does `return 301 https://<name>$request_uri;` (`$host` when it lists several names). For an apex domain, add a separate `www.<name>` `server` on ports 80 and 443 (same certificate) that 301s to `https://<name>`. Unknown hosts on port 80 get nothing (see [decisions.md](decisions.md)). Indent with 4 spaces.
-2. Issue the certificate: `bin/certbot.sh new -d <domain>`.
+2. Issue the certificate: `bin/certbot.sh new -d <domain>`. For an apex domain, list `www.` too: `bin/certbot.sh new -d <domain> -d www.<domain>`.
 3. On the server: `ln -s ../sites-available/<name>.conf docker/nginx/sites-enabled/`.
 4. `make nginx-reload` (runs `nginx -t` before reloading).
 
@@ -74,7 +74,7 @@ Same as staging, with the production names. Production isn't behind Zero Trust, 
 1. Cloudflare: `ephemeral.afonso.dev`, `fns.fyi` and `ephemeralusercontent.demori.xyz` point to the server, DNS only (not proxied): production doesn't go through Cloudflare's proxy. Certificates still use Cloudflare DNS-01. The OCI security list must allow TCP 80 and 443 from 0.0.0.0/0 (and `::/0`), not only Cloudflare's ranges.
 2. `git pull`, then add the `# ephemeral-web` block from `.env.oci-prod.example` to `.env`: `EPHEMERAL_WEB_TAG=<main-tag>`, `EPHEMERAL_WEB_APP_URL=https://ephemeral.afonso.dev`, `EPHEMERAL_WEB_SHORT_URL=https://fns.fyi`, `EPHEMERAL_WEB_CONTENT_URL=https://ephemeralusercontent.demori.xyz`, then `EPHEMERAL_WEB_APP_SECRET` (a new value, not staging's), the production Google OAuth client's `EPHEMERAL_WEB_OAUTH_GOOGLE_CLIENT_ID` and `EPHEMERAL_WEB_OAUTH_GOOGLE_CLIENT_SECRET`, and optionally `EPHEMERAL_WEB_ADMIN_USERS` (the same entry as staging: it comes from Google). Then the abuse report emails (required): `EPHEMERAL_WEB_EMAIL_API_KEY` (a Resend API key with sending access only), `EPHEMERAL_WEB_EMAIL_FROM` (an address on a domain verified in Resend) and `EPHEMERAL_WEB_ABUSE_NOTIFY_TO` (the operator's inbox).
 3. `bin/setup-host.sh`: creates `$DATA_DIR/ephemeral-web`, owned by uid 1000, and gives back to uid 1000 any file in it owned by someone else (as on staging).
-4. `bin/certbot.sh new -d ephemeral.afonso.dev -d fns.fyi -d ephemeralusercontent.demori.xyz`.
+4. `bin/certbot.sh new -d ephemeral.afonso.dev -d fns.fyi -d www.fns.fyi -d ephemeralusercontent.demori.xyz`.
 5. `ln -s ../sites-available/ephemeral.conf docker/nginx/sites-enabled/`, then `make up`.
 6. Deploy key as in staging, named `github-deploy-ephemeral-prod`, and ephemeral-web's `production` GitHub Environment secrets.
 7. Test as in staging: `ssh -i ephemeral-prod ops@<host> <main-tag>`. A tag that isn't `main-*` must fail.
