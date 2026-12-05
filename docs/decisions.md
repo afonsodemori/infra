@@ -4,6 +4,16 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-05 — `static.*` hosts are proxied and cached by nginx, not served by R2 directly
+
+`static.afonso.dev` (oci-prod, DNS only) and `static.staging.afonso.dev` (oci-staging, proxied by Cloudflare) point to the servers. nginx fetches from the R2 buckets' public URLs (`afonsodev-static-production.afonso.dev`, `afonsodev-static-staging.afonso.dev`) and caches the responses. Pointing the names straight at Cloudflare/R2 caused problems. Their details are not recorded yet.
+
+- The vhosts include `snippets/proxy-r2.conf`, not `proxy.conf`. `proxy.conf` sets `proxy_buffering off`, which disables `proxy_cache`, and `Host $host`, which R2 rejects. The upstream is still a variable (see 2026-11-28), but `https://host`, the one exception to bare `http://host:port` (still no path). `proxy_ssl_server_name on` is required: Cloudflare refuses the handshake without SNI.
+- R2's certificate is verified against the host's CA bundle (`/etc/ssl/certs/ca-certificates.crt`, mounted read-only). Ubuntu keeps it current, and the bundle path inside the DHI image isn't something to rely on.
+- The cache honors R2's `Cache-Control`/`Expires`. Without them, 200/301/302 are kept 30 min and 404 1 min, so a new upload shows up quickly. `Accept-Encoding` is stripped upstream, so the cache holds one uncompressed copy and nginx gzips per client. `Set-Cookie` is ignored and hidden.
+- The cache is a tmpfs (`/var/cache/nginx/static`, 256 MB, mode 1777 because nginx runs as UID 65532), so a restart empties it. That's fine for a 30-minute cache, and there's no host directory to create. Each environment has its own zone (`static_production`, `static_staging`), declared at the top of its vhost file. Adding the tmpfs or the mount needs `make up` (recreate), not just a reload.
+- `X-Cache-Status` is set at server level: an `add_header` inside the `location` would drop the `security.conf` headers.
+
 ## 2026-12-05 — Certificate renewal runs daily, an hour apart per server
 
 `certbot renew` runs every day: 17:17 on labs, 18:17 on staging, 19:17 on prod. Before, each server ran it on its own days (monthly on labs, twice a month on staging, weekly on prod), spread out to avoid hitting Let's Encrypt rate limits. That spread didn't help. `certbot renew` contacts the CA only for a certificate within its renewal window, so a run with nothing due counts against no limit. Renewals are exempt from the certificates-per-domain limit, and the failed-validation limit (5 per hostname per hour) can't be reached by a job that runs once a day.

@@ -107,6 +107,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 - `sites-available/` — One `.conf` per vhost/application
 - `sites-enabled/` — Symlinks to enabled sites (mounted as `conf.d`). Git ignores its contents, so each server keeps its own symlinks.
 - `snippets/security.conf`, `proxy.conf`, `ssl-common.conf`, `real-ip-cloudflare.conf` — Reusable includes
+- `snippets/proxy-r2.conf` — For the `static.*` hosts: proxies an R2 bucket's public URL and caches it (tmpfs at `/var/cache/nginx/static`). Use it instead of `proxy.conf`, which turns caching off
 - `html/404.html` — 404 template (`{HOSTNAME}` placeholder)
 
 `make update-nginx-assets` renders `404.html` and generates `health.json` into `$DATA_DIR/nginx/dist/` on the host (no container, no sudo: `bin/setup-host.sh` gives that directory to the ops user). nginx mounts the whole directory as its html root.

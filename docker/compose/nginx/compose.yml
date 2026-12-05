@@ -9,8 +9,12 @@ services:
       - ${DATA_DIR:?}/letsencrypt/data:/etc/letsencrypt:ro
       # The whole directory, not single files: see docs/decisions.md (2026-12-03)
       - ${DATA_DIR:?}/nginx/dist:/usr/share/nginx/html:ro
+      # The host's CA bundle, to verify R2's certificate (snippets/proxy-r2.conf)
+      - /etc/ssl/certs/ca-certificates.crt:/etc/nginx/ca-certificates.crt:ro
     tmpfs:
       - /run:mode=1777
+      # proxy_cache for the static.* hosts; emptied on restart (see docs/decisions.md)
+      - /var/cache/nginx/static:mode=1777,size=256m
     ports:
       - "0.0.0.0:80:80"
       - "[::]:80:80"
