@@ -1,4 +1,4 @@
 # Documentation at https://crontab.guru
 # minute - hour - day of month - month - day of week - command
-23  5  5,20  *  * cd /fns/infra/ && bin/certbot.sh renew 2>&1 | systemd-cat -t certbot
+17 18     *  *  * cd /fns/infra/ && bin/certbot.sh renew 2>&1 | systemd-cat -t certbot
  7  4     *  *  * cd /fns/infra/ && bin/postgres-backup.sh 2>&1 | systemd-cat -t postgres-backup

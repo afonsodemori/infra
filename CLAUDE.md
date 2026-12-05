@@ -117,7 +117,7 @@ Proxy to containers via a variable (`set $upstream http://<service>:<port>; prox
 
 ### SSL Certificates
 
-Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DATA_DIR/letsencrypt/data`, which is mounted read-only into nginx. Renewal runs via cron from the per-server `config/crontab.$SERVER_HOSTNAME`. Each server has its own schedule, and the same crontab also runs a PostgreSQL backup.
+Managed by Certbot via Cloudflare DNS-01 challenge. Cert data is stored in `$DATA_DIR/letsencrypt/data`, which is mounted read-only into nginx. Renewal runs via cron from the per-server `config/crontab.$SERVER_HOSTNAME`. It runs daily, an hour apart per server (labs, staging, prod), and the same crontab also runs a PostgreSQL backup.
 
 ### Observability
 
