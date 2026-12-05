@@ -4,6 +4,10 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-05 — `server_tokens off` is set in `nginx.conf`, not in a snippet
+
+It used to sit in `snippets/security.conf`, which only the HTTPS servers include (through `ssl-common.conf`). The port-80 redirect servers include nothing, so their 301s sent `Server: nginx/<version>` and printed the version in the error page body. Setting it at `http` level covers every server, including future vhosts. Don't move it back into a snippet.
+
 ## 2026-12-05 — `static.*` hosts are proxied and cached by nginx, not served by R2 directly
 
 `static.afonso.dev` (oci-prod, DNS only) and `static.staging.afonso.dev` (oci-staging, proxied by Cloudflare) point to the servers. nginx fetches from the R2 buckets' public URLs (`afonsodev-static-production.afonso.dev`, `afonsodev-static-staging.afonso.dev`) and caches the responses. An R2 custom domain is always served from Cloudflare's shared edge IPs, and ISPs in Spain block those during football matches, which took the static files down with them (same cause as "Production ephemeral hosts aren't proxied by Cloudflare", 2026-12-03). Visitors now reach the server's own IP; the server still fetches from Cloudflare, but its OCI connection isn't behind those ISPs' blocks. Staging stays proxied, like the other staging hosts.
