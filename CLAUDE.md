@@ -107,6 +107,7 @@ Adding a new service means creating `docker/compose/<service>/compose.yml` (or `
 - `sites-available/` — One `.conf` per vhost/application
 - `sites-enabled/` — Symlinks to enabled sites (mounted as `conf.d`). Git ignores its contents, so each server keeps its own symlinks.
 - `snippets/security.conf`, `proxy.conf`, `ssl-common.conf`, `real-ip-cloudflare.conf` — Reusable includes
+- `X-Frame-Options` (sent by `security.conf`) is `DENY` unless the host is listed in the `$x_frame_options` map in `nginx.conf`. Change it there, not with an `add_header` in the vhost (both would be sent)
 - `snippets/proxy-r2.conf` — For the `static.*` hosts: proxies an R2 bucket's public URL and caches it (tmpfs at `/var/cache/nginx/static`). Use it instead of `proxy.conf`, which turns caching off
 - `html/404.html` — 404 template (`{HOSTNAME}` placeholder)
 

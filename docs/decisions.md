@@ -4,6 +4,15 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-05 — `X-Frame-Options` comes from a `map` in `nginx.conf`, not per-vhost `add_header`
+
+`snippets/security.conf` sends `X-Frame-Options: DENY`, and pgadmin's vhost tried to override it with its own `add_header X-Frame-Options "SAMEORIGIN"`. Both lines end up in the same `server` block (the snippet arrives through `ssl-common.conf`), and nginx sends every `add_header` at a level, so responses carried both `DENY` and `SAMEORIGIN`. Browsers treat conflicting values as `DENY`, so the override never worked. pgAdmin wants same-origin framing (it sends `SAMEORIGIN` itself).
+
+The snippet now sends `$x_frame_options`, which a `map $host` in `nginx.conf` sets: `DENY` by default, `SAMEORIGIN` for `pgadmin.afonso.dev`. To change it for a host, add the host to the map. Don't add a second `add_header X-Frame-Options` in a vhost.
+
+- A `map` with a default, not a `set` in the vhost: a `set` variable is empty in every other server, and nginx skips an `add_header` with an empty value, so they would lose `DENY`.
+- pgadmin.conf keeps `proxy_hide_header X-Frame-Options` to drop pgAdmin's own copy of the header.
+
 ## 2026-12-05 — `server_tokens off` is set in `nginx.conf`, not in a snippet
 
 It used to sit in `snippets/security.conf`, which only the HTTPS servers include (through `ssl-common.conf`). The port-80 redirect servers include nothing, so their 301s sent `Server: nginx/<version>` and printed the version in the error page body. Setting it at `http` level covers every server, including future vhosts. Don't move it back into a snippet.
