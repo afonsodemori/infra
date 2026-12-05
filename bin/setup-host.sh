@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Set up this host: packages, Docker, config files, node + wrangler, data
+# Set up this host: packages, Docker, config files, node + wrangler + cf, data
 # directories and the crontab.
 # Safe to rerun.
 
@@ -114,7 +114,8 @@ else
   log "Added config/profile to ~/.bashrc."
 fi
 
-# Node (via nvm) + wrangler, used by bin/postgres-backup.sh to upload to R2.
+# Node (via nvm) + wrangler, used by bin/postgres-backup.sh to upload to R2, and cf
+# (Cloudflare CLI), for working with Cloudflare by hand.
 # The nvm installer adds its loader to ~/.bashrc.
 export NVM_DIR="$HOME/.nvm"
 if [[ ! -s $NVM_DIR/nvm.sh ]]; then
@@ -124,19 +125,21 @@ fi
 
 # nvm isn't compatible with `set -eu`. load_wrangler (bin/lib/common.sh) uses nvm's `default` alias.
 # npm 11 skips dependency install scripts by default; wrangler needs these two.
-log "Installing node $NODE_VERSION and wrangler@latest..."
+log "Installing node $NODE_VERSION, wrangler@latest and cf..."
 set +eu
 # shellcheck source=/dev/null
 source "$NVM_DIR/nvm.sh"
 nvm install "$NODE_VERSION" &&
   nvm alias default "$NODE_VERSION" &&
-  npm install -g wrangler@latest --allow-scripts=esbuild,workerd
+  npm install -g wrangler@latest --allow-scripts=esbuild,workerd &&
+  npm install -g cf
 rc=$?
 set -eu
 if [[ $rc -ne 0 ]]; then
-  die "Installing node $NODE_VERSION or wrangler failed."
+  die "Installing node $NODE_VERSION, wrangler or cf failed."
 fi
 log "wrangler $(wrangler --version)"
+log "cf $(cf --version)"
 
 # Capture first: wrangler may exit non-zero when logged out, which pipefail would turn into "logged in"
 whoami="$(wrangler whoami 2>&1 || true)"

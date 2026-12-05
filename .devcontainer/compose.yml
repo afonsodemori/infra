@@ -13,6 +13,7 @@ services:
       - ..:/infra
       - shell-history:/commandhistory
       - claude-config:/home/vscode/.claude
+      - cloudflare-config:/home/vscode/.config/cloudflare # cf login and state
       # - ../../ephemeral/ephemeral-web:/mnt/ephemeral-web
 
   # Optional databases, for testing bin/postgres-*.sh and the like.
@@ -50,5 +51,6 @@ services:
 volumes:
   shell-history:
   claude-config:
+  cloudflare-config:
   postgres-data:
   mysql-data:

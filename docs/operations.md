@@ -17,7 +17,7 @@ TODO: document the first-time host setup that comes before this (creating `ops`,
 ### Steps
 
 1. In the repo, `cp .env.<env>.example .env` and fill it in (`SERVER_HOSTNAME`, `INFRA_DIR`, `DATA_DIR`, image tags, `DATABASE_*`, `CERTBOT_*`, `PG_BACKUP_*`, `NODE_VERSION`).
-2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest`, data directories (`$DATA_DIR/nginx/dist`, owned by `ops`, and the apps' own), and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler. Until steps 4 and 5 are done, the scheduled jobs fail and log to the journal (`journalctl -t certbot`, `journalctl -t postgres-backup`).
+2. `bin/setup-host.sh`: host packages, Docker, the journald retention drop-in (`LOG_RETENTION_DAYS`), `/etc/docker/daemon.json` (container logs to the journal), `~/.vimrc`, `config/profile` (sourced from `~/.bashrc`), node (`NODE_VERSION`, via nvm) with `wrangler@latest` and `cf`, data directories (`$DATA_DIR/nginx/dist`, owned by `ops`, and the apps' own), and the crontab (through `bin/install-crontab.sh`, `config/crontab.$SERVER_HOSTNAME`: cert renewal + backups). Safe to rerun; rerun it to update wrangler and cf. Until steps 4 and 5 are done, the scheduled jobs fail and log to the journal (`journalctl -t certbot`, `journalctl -t postgres-backup`).
 3. Symlink this server's vhosts from `docker/nginx/sites-available/` into `docker/nginx/sites-enabled/`.
 4. Issue certificates (see below), then `make up`.
 5. `wrangler login` (once per host; the backups upload to R2 with it).
@@ -114,7 +114,7 @@ The devcontainer can run PostgreSQL and MySQL next to the `app` container, at th
 - **docker shim:** there's no docker in the devcontainer. `install.sh` links `.devcontainer/bin/docker` as `docker`. It runs `docker compose … exec [-T] <service> <cmd>` locally against that service and refuses everything else, so the backup and restore scripts run unchanged. Nothing else in `bin/` or the Makefile works here.
 - **R2 uploads are real:** if wrangler is logged in here, `bin/postgres-backup.sh` uploads to the shared `backup` bucket, as `postgres/<timestamp>_$SERVER_HOSTNAME.tgz`. To test without uploading, take wrangler off `PATH`: `PATH="$(tr ':' '\n' <<<"$PATH" | grep -v nvm | paste -sd:)" NVM_DIR=/nonexistent bin/postgres-backup.sh`. The script then keeps the local `.tgz` and exits 1 at the upload step.
 - **Script `.env`:** the repo-root `.env` needs `SERVER_HOSTNAME` and `PG_BACKUP_RETENTION_DAYS`. Backups go to `./backups/` (gitignored) unless `PG_BACKUP_BACKUP_DIR` says otherwise.
-- **Reset data:** from the host, `docker compose -f .devcontainer/compose.yml --profile postgres --profile mysql down -v` removes the `postgres-data` and `mysql-data` volumes. It also removes the shell history and Claude config volumes, so to reset only one database, remove its volume by name (`docker volume ls | grep -- -data`).
+- **Reset data:** from the host, `docker compose -f .devcontainer/compose.yml --profile postgres --profile mysql down -v` removes the `postgres-data` and `mysql-data` volumes. It also removes the shell history, Claude config and Cloudflare (`cf`) config volumes, so to reset only one database, remove its volume by name (`docker volume ls | grep -- -data`).
 
 ## Devcontainer images
 

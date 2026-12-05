@@ -43,6 +43,23 @@ ssl-verify-server-cert=0
 CNF
 chmod 600 "$HOME/.my.cnf"
 
+# cf (Cloudflare CLI). Its config lives in the cloudflare-config volume. The image
+# has no ~/.config/cloudflare, so Docker creates the mount point (and ~/.config) as root.
+sudo chown vscode:vscode "$HOME/.config" "$HOME/.config/cloudflare"
+
+# postCreateCommand's bash doesn't load the image's nvm, and nvm isn't compatible with `set -eu`.
+log "Installing cf (Cloudflare CLI)..."
+set +eu
+# shellcheck source=/dev/null
+source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+npm install -g cf
+rc=$?
+set -eu
+if [[ $rc -ne 0 ]]; then
+  echo "Installing cf failed." >&2
+  exit 1
+fi
+
 # The devcontainer has no docker. The shim runs the scripts' `docker compose exec`
 # against the database services. Never shadow a real docker.
 shim="$devcontainer_dir/bin/docker"

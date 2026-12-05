@@ -59,7 +59,7 @@ bin/r2-lifecycle.sh                   # Expire R2 backups (postgres/) after PG_B
 bin/certbot.sh <cmd>                  # Run certbot (new/renew/revoke/delete reload nginx)
 bin/update-nginx-assets.sh     # Generate nginx assets (used by make update-nginx-assets)
 bin/install-crontab.sh                # Install crontab from config/crontab.$SERVER_HOSTNAME
-bin/setup-host.sh                     # Set up the host: packages, Docker, config, node + wrangler, data dirs, crontab
+bin/setup-host.sh                     # Set up the host: packages, Docker, config, node + wrangler + cf, data dirs, crontab
 bin/deploy-ephemeral-web.sh <tag>     # Deploy an ephemeral-web image tag (SSH forced command of its Deploy workflow)
 ```
 
