@@ -40,7 +40,7 @@ Running rarely was the real risk. A weekly job gets about 4 attempts in certbot'
 
 `default.conf`'s port-80 `default_server` used to 308-redirect any request to `https://$host$request_uri`. Scanners hitting the bare IP or sending made-up `Host` headers got a redirect echoing their input back, and it confirmed there was a live web server.
 
-- Each vhost now has its own port-80 `server` listing its names, which 301s to HTTPS. Single-name blocks redirect to the literal hostname. Blocks with several names use `$host`, which is safe because the block only matches the names it lists. `default.conf` does the same for the servers' own names (`oci-{prod,staging,labs}.afonso.dev`, `ion-vps.afonso.dev`).
+- Each vhost now has its own port-80 `server` listing its names, which 301s to HTTPS. Single-name blocks redirect to the literal hostname. Blocks with several names use `$host`, which is safe because the block only matches the names it lists. `default.conf` does the same for the servers' own names (`oci-{prod,staging,labs}.afonso.dev`).
 - The port-80 `default_server` returns 444: nginx closes the connection without a response.
 - On 443 the `default_server` sets `ssl_reject_handshake on`. A TLS client whose SNI matches no `server` (or that sends none, e.g. the bare IP) gets its handshake refused, so no certificate goes out. The certificate used to be `afonso.dev`'s, which tied the IP to the domain for scanners (Shodan, Censys). A request that completes the handshake with a known SNI but carries an unknown `Host` also lands there and gets 444.
 - The server-level `/health.json` and the branded 404 page are now served only on the servers' own names, from a named 443 block in `default.conf`. Both show `SERVER_HOSTNAME`, which scanners used to see too. Anything that probes `https://<ip>/…` or connects without SNI no longer works: use the hostname.
@@ -66,7 +66,7 @@ ephemeral-web added `/health.json` (ephemeral-web#52). It answers on every host,
 - The container healthcheck fetches `/health.json` instead of `/robots.txt`, so `bin/deploy-ephemeral-web.sh`'s `--wait` and rollback also catch a broken database.
 - Images built before ephemeral-web#52 have no `/health.json` (404), so they never get healthy under this healthcheck. Deploy a newer tag, and don't roll back past it. If you ever must, switch the healthcheck back to `/robots.txt` for that deploy.
 - `NUXT_ENVIRONMENT` (`staging` / `production`) is written as a literal in each compose file, not read from `.env`: it can't differ between servers running the same file, so a variable would only be one more thing to forget.
-- The ephemeral vhosts proxy every path, so on their hosts `/health.json` is the app's. The server-level one from `bin/update-nginx-assets.sh` is served by `default.conf` on the servers' own names (`oci-{prod,staging,labs}.afonso.dev`, `ion-vps.afonso.dev`; since 2026-12-04, see that entry).
+- The ephemeral vhosts proxy every path, so on their hosts `/health.json` is the app's. The server-level one from `bin/update-nginx-assets.sh` is served by `default.conf` on the servers' own names (`oci-{prod,staging,labs}.afonso.dev`; since 2026-12-04, see that entry).
 
 ## 2026-12-03 — Shell lint: pinned shellcheck/shfmt, files found by `shfmt -f .`
 
