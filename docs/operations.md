@@ -81,7 +81,7 @@ Same as staging, with the production names. Production isn't behind Zero Trust, 
 
 To act on an abuse report (disable an item, ban a user), open the DB with the host's `sqlite3` as the container's user: `sudo -u '#1000' sqlite3 "$DATA_DIR/ephemeral-web/db.sqlite"` (`ephemeral-web-staging` on staging). Never as root or `ops`: SQLite would create `-wal`/`-shm` files the app can't open. The SQL lives in ephemeral-web's `docs/operations.md`.
 
-TODO: `$DATA_DIR/ephemeral-web-staging` and `$DATA_DIR/ephemeral-web` (SQLite DB + uploads) aren't backed up yet. Add a cron job (SQLite `.backup`, then the uploads, to R2) once the app actually uses SQLite. Run it through Docker (`docker compose exec`, or a throwaway container with `--user 1000`), not by reading the files as `ops`: the folder belongs to the container's uid 1000, `ops` is uid 1002 on every OCI server, and a SQLite DB in WAL mode can't be copied safely from the host anyway.
+TODO: `$DATA_DIR/ephemeral-web-staging` and `$DATA_DIR/ephemeral-web` (SQLite DB + uploads) aren't backed up yet. The app uses SQLite and, since ephemeral-web#67, stores uploaded files in `/data/uploads` (bytes still arriving in `/data/uploads/.partial`, no need to back those up), so the uploads will be much larger than the DB. Add a cron job (SQLite `.backup`, then the uploads, to R2). Run it through Docker (`docker compose exec`, or a throwaway container with `--user 1000`), not by reading the files as `ops`: the folder belongs to the container's uid 1000, `ops` is uid 1002 on every OCI server, and a SQLite DB in WAL mode can't be copied safely from the host anyway.
 
 ## Certificates
 

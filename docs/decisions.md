@@ -4,6 +4,12 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+## 2026-12-06 — nginx sends no `X-Frame-Options` or `Referrer-Policy` on ephemeral-web's user-content hosts
+
+ephemeral-web#67 serves uploaded files from `ephemeralusercontent.demori.xyz` (and `ephemeralusercontent.staging.demori.xyz`) with its own headers: `Referrer-Policy: no-referrer`, and `Content-Security-Policy: sandbox; default-src 'none'; frame-ancestors <app origin>`, so that only the app host can frame a file. `snippets/security.conf` added `Referrer-Policy: strict-origin-when-cross-origin` on top. When a response carries several Referrer-Policy values, browsers apply the last one, which is nginx's, so it silently weakened the app's `no-referrer`. nginx's `X-Frame-Options: DENY` would also contradict the app's `frame-ancestors`, which allows the app host to frame previews (ephemeral-web#70).
+
+Both headers now come from `map $host` entries in `nginx.conf` (like the 2026-12-05 entry below). The content hosts map to an empty value, and nginx skips an `add_header` whose value is empty, so the app's headers are the only ones. Every other host is unchanged. `X-Content-Type-Options: nosniff` stays: the app sends the same value, so the duplicate is harmless.
+
 ## 2026-12-05 — `X-Frame-Options` comes from a `map` in `nginx.conf`, not per-vhost `add_header`
 
 `snippets/security.conf` sends `X-Frame-Options: DENY`, and pgadmin's vhost tried to override it with its own `add_header X-Frame-Options "SAMEORIGIN"`. Both lines end up in the same `server` block (the snippet arrives through `ssl-common.conf`), and nginx sends every `add_header` at a level, so responses carried both `DENY` and `SAMEORIGIN`. Browsers treat conflicting values as `DENY`, so the override never worked. pgAdmin wants same-origin framing (it sends `SAMEORIGIN` itself).
