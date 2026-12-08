@@ -4,6 +4,24 @@ Non-obvious choices and why they were made, newest first. Read this before "fixi
 
 Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was never written down, say so instead of guessing.
 
+When a later decision replaces an entry, or part of one, don't edit or delete the old text. Add `**Superseded YYYY-MM-DD** by "<newer entry's title>": <what changed>.`: as the first line under the heading when the whole entry is replaced, or right after the bullet or paragraph that changed.
+
+## 2026-12-08 — Each documented fact has one home; `docs/architecture.md` holds the reference
+
+README.md and CLAUDE.md described the same things (environments, services, nginx layout, commands, scripts, certificates, devcontainer images), and operations.md repeated the conventions and the command list. The copies had drifted: README said `meteosaucana.com`, listed three of the five nginx snippets and said `certbot.sh` reloads nginx after any command; operations.md had `depends_on: database:` (the service is `postgres`) and a backup schedule only prod follows.
+
+- `docs/architecture.md` holds what's in the repo: environments, services, nginx, commands, scripts, env vars, devcontainer images.
+- `CLAUDE.md` holds the rules and conventions, and imports `docs/architecture.md` (`@docs/architecture.md`), so agents still get the reference in context.
+- `docs/operations.md` holds the procedures, and the facts of the subsystems it covers (certificates, backups, logs, ephemeral-web deploys, local databases).
+- `README.md` is a landing page that only links. Don't copy the reference back into it.
+- The full map of which fact lives where, and the rules for editing docs, are in CLAUDE.md ("Docs").
+
+## 2026-12-06 — ephemeral-web's user-content hosts are on `fnsusercontent.fyi`
+
+`ephemeralusercontent.demori.xyz` became `ephemeral.fnsusercontent.fyi`, and `ephemeralusercontent.staging.demori.xyz` became `ephemeral.staging.fnsusercontent.fyi`. `fnsusercontent.fyi` is a domain registered for this, so `demori.xyz` goes back to only redirecting to `afonso.dev`, as it did before.
+
+The same commit rewrote the hostnames in two older entries, "Production ephemeral hosts aren't proxied by Cloudflare" (2026-12-03) and "nginx sends no `X-Frame-Options` or `Referrer-Policy` on ephemeral-web's user-content hosts" (2026-12-06). When those decisions were made, the hosts were the `demori.xyz` ones. (2df7778)
+
 ## 2026-12-06 — nginx sends no `X-Frame-Options` or `Referrer-Policy` on ephemeral-web's user-content hosts
 
 ephemeral-web#67 serves uploaded files from `ephemeral.fnsusercontent.fyi` (and `ephemeral.staging.fnsusercontent.fyi`) with its own headers: `Referrer-Policy: no-referrer`, and `Content-Security-Policy: sandbox; default-src 'none'; frame-ancestors <app origin>`, so that only the app host can frame a file. `snippets/security.conf` added `Referrer-Policy: strict-origin-when-cross-origin` on top. When a response carries several Referrer-Policy values, browsers apply the last one, which is nginx's, so it silently weakened the app's `no-referrer`. nginx's `X-Frame-Options: DENY` would also contradict the app's `frame-ancestors`, which allows the app host to frame previews (ephemeral-web#70).
@@ -18,6 +36,10 @@ The snippet now sends `$x_frame_options`, which a `map $host` in `nginx.conf` se
 
 - A `map` with a default, not a `set` in the vhost: a `set` variable is empty in every other server, and nginx skips an `add_header` with an empty value, so they would lose `DENY`.
 - pgadmin.conf keeps `proxy_hide_header X-Frame-Options` to drop pgAdmin's own copy of the header.
+
+## 2026-12-05 — `static.staging.afonso.dev` also restores the visitor IP from Cloudflare
+
+Its `server` in `afonsodev-staging.conf` includes `snippets/real-ip-cloudflare.conf`, which until then only `ephemeral-staging.conf` did (2026-12-03 entry). Like the other staging hosts, it's proxied by Cloudflare, so without the snippet `$remote_addr`, and with it the access log, would show Cloudflare edge addresses. The reason wasn't written down. (d8f84b0)
 
 ## 2026-12-05 — `server_tokens off` is set in `nginx.conf`, not in a snippet
 
@@ -123,7 +145,7 @@ nginx publishes port 80 (on every server, the compose file is shared) so plain-H
 ephemeral-web rate-limits its public abuse report form per visitor IP. The staging hosts are proxied by Cloudflare, so without help `$remote_addr` is a Cloudflare edge address and every visitor would share a handful of buckets. Production isn't proxied (entry above), so there `$remote_addr` already is the visitor.
 
 - `snippets/real-ip-cloudflare.conf` sets `real_ip_header CF-Connecting-IP` with `set_real_ip_from` for Cloudflare's published ranges only. A request that doesn't come from Cloudflare (someone hitting the origin directly) can't pick its IP with that header. Update the ranges when Cloudflare changes them.
-- Only `ephemeral-staging.conf` includes it, not `nginx.conf`: other apps keep their current behavior until someone decides otherwise. Production doesn't need it.
+- Only `ephemeral-staging.conf` includes it, not `nginx.conf`: other apps keep their current behavior until someone decides otherwise. Production doesn't need it. **Superseded 2026-12-05** by "`static.staging.afonso.dev` also restores the visitor IP from Cloudflare": `afonsodev-staging.conf` includes it too.
 - Side effect: the access log now records visitors' real IPs for the ephemeral staging hosts, as production always did. They still expire under `LOG_RETENTION_DAYS`, and ephemeral-web's Privacy Policy says visitor IPs are logged.
 - The app reads `X-Real-IP`, which `proxy.conf` already sets to `$remote_addr`, overwriting whatever the client sent. `X-Forwarded-For` was rejected: `proxy.conf` appends to it (`$proxy_add_x_forwarded_for`), and Cloudflare appends too, so its first entry is whatever the client sent. Overriding it only for ephemeral would mean a second `proxy_set_header X-Forwarded-For` next to the shared snippet's, or a copy of `proxy.conf`.
 - Caveat, production included: nginx publishes `[::]:443`. If Docker forwards IPv6 through `docker-proxy`, those connections arrive from the bridge gateway (172.x) and share one rate-limit bucket. Check the access log after deploying: requests should show visitor IPs, not 172.x.
@@ -156,7 +178,7 @@ The devcontainer images stay on Debian 13. They run the editor and build tools, 
 - It recreates only its service (`up -d --no-deps --wait <service>`), not `make up`. `make up` reconciles every service on the server, so a deploy would also apply unrelated `.env` edits, restart other apps whose config drifted, and reload nginx, which a container swap doesn't need (upstreams resolve at request time).
 - It pulls first and only then writes the tag to `.env`, so a failed pull changes nothing. The tag stays in `.env`, so `make up` and the other targets keep running what was deployed.
 - `.env` holds every secret on the server, so it's rewritten through a temp file + rename with the same mode, never edited halfway. `flock` allows one deploy at a time.
-- The service has a healthcheck (node `fetch` of `/robots.txt`; the image has no curl or wget), so `--wait` means "serving", not just "started". If it doesn't pass within 120s, the script writes the previous tag back and recreates it.
+- The service has a healthcheck (node `fetch` of `/robots.txt`; the image has no curl or wget), so `--wait` means "serving", not just "started". If it doesn't pass within 120s, the script writes the previous tag back and recreates it. **Superseded 2026-12-03** by "ephemeral-web's healthcheck uses the app's `/health.json`, and `NUXT_ENVIRONMENT` lives in compose": the healthcheck fetches `/health.json`.
 - It prints no container logs: its output ends up in the app's public Actions log.
 - The deploy key sits in `ops`'s `authorized_keys` with `command=...,restrict`, not on a dedicated user. The `docker` group is root-equivalent, so a separate user isn't a real boundary (the forced command is), and the script has to write `.env`, which `ops` owns.
 - The app's public URLs (`EPHEMERAL_WEB_STAGING_{APP,SHORT,CONTENT}_URL`, passed as `NUXT_PUBLIC_*`) live in `.env` like every other app setting (same as afonsodev-api), required with `:?` in compose.
@@ -181,6 +203,10 @@ The same run installs `cf` (the Cloudflare CLI, `npm install -g cf`), unpinned l
 ## 2026-12-01 — Service names are `<app>-<component>[-<env>]`, no production suffix
 
 E.g. `afonsodev-api`, `afonsodev-api-staging`, `jrbaena-web`. Production compose files are `compose.yml`, and other environments use `compose.<env>.yml`. Env vars follow the same rule (`AFONSODEV_API_TAG`, `AFONSODEV_API_STAGING_TAG`). (676aab4)
+
+## 2026-12-01 — `postgres-backup.sh` finds wrangler through nvm, not a hardcoded path
+
+The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz` and exits 1. (Since 2026-12-03 the lookup is `load_wrangler` in `bin/lib/common.sh`, shared with `r2-lifecycle.sh`.) (Until 2026-12-03 it also skipped the retention prune. The prune now runs first, see that entry.)
 
 ## 2026-11-30 — pgadmin does not set `no-new-privileges`
 
@@ -211,10 +237,6 @@ To match the oci-staging environment. The domain is now `api.staging.afonso.dev`
 
 Crontabs use `/fns/infra` and `/fns/data`. (1383d2b)
 
-## 2026-12-01 — `postgres-backup.sh` finds wrangler through nvm, not a hardcoded path
-
-The script used to prepend `/home/ops/.nvm/versions/node/v24.14.1/bin`, which broke when the host paths moved and on every node upgrade. Now, if `wrangler` isn't on PATH (cron's PATH is minimal), it sources `$NVM_DIR/nvm.sh` (default `~/.nvm`) and uses nvm's `default` alias. If wrangler still isn't found, it keeps the local `.tgz` and exits 1. (Since 2026-12-03 the lookup is `load_wrangler` in `bin/lib/common.sh`, shared with `r2-lifecycle.sh`.) (Until 2026-12-03 it also skipped the retention prune. The prune now runs first, see that entry.)
-
 ## 2026-11-28 — nginx resolves upstreams at request time
 
 `proxy_pass` takes a variable (`set $upstream http://<service>:<port>; proxy_pass $upstream;`) and uses Docker's resolver (`127.0.0.11`, 10s cache). A literal hostname is resolved once at startup: a recreated container got a new IP, giving "113: Host is unreachable" until the next reload, and nginx refused to start if an upstream was down. Keep upstreams as bare `http://host:port`, because a URI path behaves differently when `proxy_pass` takes a variable. (9064aee)
@@ -231,11 +253,17 @@ Its services (afonsodev, psono, jrbaena, meteosaucana) moved to oci-prod during 
 
 Reason not recorded. (dea6aca)
 
+## 2026-11-24 — The devcontainer has no Docker
+
+The docker-in-docker feature was removed from `.devcontainer/devcontainer.json`, so nothing in the devcontainer can run containers. Reason not recorded. "Optional databases in the devcontainer, with a docker shim" (2026-12-03) builds on this. (40fba0c)
+
 ## 2026-11-24 — Image pulls include the `ondemand` profile
 
 Otherwise certbot (profile `ondemand`, not started by `make up`) is never updated. (0801098)
 
 ## 2026-06-13 — Devcontainer uses Docker-in-Docker instead of Docker-outside-of-Docker
+
+**Superseded 2026-11-24** by "The devcontainer has no Docker": Docker-in-Docker was removed.
 
 Reason not recorded. (95aad63)
 
@@ -246,6 +274,8 @@ The MySQL container (localhost:3306) is temporary, pending migration to the shar
 ## 2026-04-14 — PostgreSQL backups go offsite to Cloudflare R2 via wrangler
 
 `bin/postgres-backup.sh` dumps globals and each database into `<timestamp>.tgz`. It uploads the archive to R2 with `wrangler r2 object put` and prunes local archives older than `PG_BACKUP_RETENTION_DAYS`. This replaced the earlier rsync-based scripts. (1e680c9, .tgz restore fixed in f81fe71)
+
+**Superseded 2026-12-03** by "Logs and backups expire after at most N days": local archives are pruned before the dump, at `PG_BACKUP_RETENTION_DAYS - 1` days, and the R2 key is under `postgres/`.
 
 ## 2026-03-29 — Self-hosted Grafana, Prometheus and cAdvisor removed
 
