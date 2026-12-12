@@ -14,7 +14,10 @@ services:
       - shell-history:/commandhistory
       - claude-config:/home/vscode/.claude
       - cloudflare-config:/home/vscode/.config/cloudflare # cf login and state
-      # - ../../ephemeral/ephemeral-web:/mnt/ephemeral-web
+      # Local mounts with other projects
+      # - ../../afonsodev/afonsodev-api:/mnt/afonsodev-api:ro
+      # - ../../afonsodev/afonsodev-web:/mnt/afonsodev-web:ro
+      # - ../../ephemeral/ephemeral-web:/mnt/ephemeral-web:ro
 
   # Optional databases, for testing bin/postgres-*.sh and the like.
   # Enabled by COMPOSE_PROFILES in .env, then rebuild the container.

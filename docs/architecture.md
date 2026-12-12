@@ -104,6 +104,9 @@ A server's `.env` starts as a copy of its `.env.<environment>.example` (see [Boo
 - `DATABASE_POSTGRES_PASSWORD`, `DATABASE_POSTGRES_VERSION`: the shared database
 - `PG_BACKUP_*`: backup directory, retention days (required, 2–30) and compose service for `bin/postgres-backup.sh`
 - `PSONO_TAG`, `KUMA_TAG`, `VPN_TAG`: image tags for psono, uptime-kuma and wg-easy
+- `AFONSODEV_[STAGING_]ENV`: afonsodev-api's environment, passed as `APP_ENV`: `production` on oci-prod, `staging` on oci-staging. The API refuses to start with any value but those and `development`
+- `AFONSODEV_API_[STAGING_]TAG`: afonsodev-api's image tag (`STAGING_` on oci-staging only, same for the variables below)
+- `AFONSODEV_API_[STAGING_]{CORS_ALLOWED_ORIGINS,TURNSTILE_SECRET_KEY,RESEND_API_KEY,CONTACT_FROM,CONTACT_TO}`: afonsodev-api's settings, passed under the same name without the prefix. `CORS_ALLOWED_ORIGINS` is comma-separated
 - `EPHEMERAL_WEB_[STAGING_]TAG`: ephemeral-web's image tag (`STAGING_` on oci-staging only, same for the variables below). `bin/deploy-ephemeral-web.sh` rewrites it on each deploy
 - `EPHEMERAL_WEB_[STAGING_]{APP,SHORT,CONTENT}_URL`: ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
 - `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GOOGLE_CLIENT_ID,OAUTH_GOOGLE_CLIENT_SECRET,ADMIN_USERS}`: ephemeral-web's session secret, Google OAuth client and admins, passed as `NUXT_*`
