@@ -6,6 +6,15 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 
 When a later decision replaces an entry, or part of one, don't edit or delete the old text. Add `**Superseded YYYY-MM-DD** by "<newer entry's title>": <what changed>.`: as the first line under the heading when the whole entry is replaced, or right after the bullet or paragraph that changed.
 
+## 2026-12-13 — afonsodev-api's events registry is versioned in this repo, one file per environment; its data dirs belong to uid 65534
+
+afonsodev-api's events (afonsodev-api#9) need `EVENTS_APPS_FILE`, a file listing the apps allowed to send events, and a writable directory for the DB at `EVENTS_DB_PATH`. oci-prod and oci-staging both get them, so changes can be tested on staging before prod.
+
+- The registry is committed in `docker/compose/afonsodev/` and mounted read-only, not a `.env` value or a file kept only on the server. Nothing in it is secret, and a change to it should be reviewed and recorded like any other config. Both files start with no apps.
+- One file per environment (`events-apps.json`, `events-apps.staging.json`), not a shared one: the apps allowed on staging aren't the ones allowed on prod.
+- `EVENTS_APPS_FILE` and `EVENTS_DB_PATH` are fixed container paths in the compose files, not `.env` variables, because nothing about them differs per deployment.
+- The data dirs, `$DATA_DIR/afonsodev-api` and `$DATA_DIR/afonsodev-api-staging` (named after the service, like ephemeral-web's), belong to uid 65534, the user the image runs as, for the same reason as ephemeral-web's uid 1000 ("ephemeral-web deploys through its own script, scoped to its service", 2026-12-01): don't chown them to `ops` or override the container's user.
+
 ## 2026-12-08 — Each documented fact has one home; `docs/architecture.md` holds the reference
 
 README.md and CLAUDE.md described the same things (environments, services, nginx layout, commands, scripts, certificates, devcontainer images), and operations.md repeated the conventions and the command list. The copies had drifted: README said `meteosaucana.com`, listed three of the five nginx snippets and said `certbot.sh` reloads nginx after any command; operations.md had `depends_on: database:` (the service is `postgres`) and a backup schedule only prod follows.

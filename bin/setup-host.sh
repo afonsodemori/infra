@@ -156,23 +156,26 @@ nginx_dist="${DATA_DIR:?}/nginx/dist"
 sudo install -d -o "$USER" -g "$USER" -m 0755 "$nginx_dist"
 sudo find "$nginx_dist" -mindepth 1 -maxdepth 1 -type f ! -user "$USER" -exec chown "$USER:$USER" {} +
 
-# App data dirs, per server. ephemeral-web runs as node (uid 1000) and writes to /data.
+# App data dirs, per server, as dir:uid. Each belongs to the uid its container runs as:
+# ephemeral-web runs as node (1000), afonsodev-api as nobody (65534). Both write to /data.
 # install -d only sets the directory's owner. Files in it that belong to someone else
 # (e.g. a -wal/-shm left by sqlite3 run as ops or root) make the DB read-only: give them back.
-app_data_dir=""
+app_data_dirs=()
 case "${SERVER_HOSTNAME:?}" in
   oci-staging)
-    app_data_dir="$DATA_DIR/ephemeral-web-staging"
+    app_data_dirs=("$DATA_DIR/ephemeral-web-staging:1000" "$DATA_DIR/afonsodev-api-staging:65534")
     ;;
   oci-prod)
-    app_data_dir="$DATA_DIR/ephemeral-web"
+    app_data_dirs=("$DATA_DIR/ephemeral-web:1000" "$DATA_DIR/afonsodev-api:65534")
     ;;
 esac
-if [[ -n $app_data_dir ]]; then
-  sudo install -d -o 1000 -g 1000 -m 0750 "$app_data_dir"
-  sudo find "$app_data_dir" -mindepth 1 \( ! -user 1000 -o ! -group 1000 \) \
-    -printf '🤖 chown 1000:1000 %p (was %u:%g)\n' -exec chown -h 1000:1000 {} +
-fi
+for entry in "${app_data_dirs[@]}"; do
+  dir="${entry%:*}"
+  uid="${entry##*:}"
+  sudo install -d -o "$uid" -g "$uid" -m 0750 "$dir"
+  sudo find "$dir" -mindepth 1 \( ! -user "$uid" -o ! -group "$uid" \) \
+    -printf "🤖 chown $uid:$uid %p (was %u:%g)\n" -exec chown -h "$uid:$uid" {} +
+done
 
 log "Installing crontab..."
 bin/install-crontab.sh

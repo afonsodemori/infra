@@ -8,6 +8,14 @@ services:
       TURNSTILE_SECRET_KEY: ${AFONSODEV_API_STAGING_TURNSTILE_SECRET_KEY:?}
       CONTACT_FROM: ${AFONSODEV_API_STAGING_CONTACT_FROM:?}
       CONTACT_TO: ${AFONSODEV_API_STAGING_CONTACT_TO:?}
+      # Events: the apps allowed to send them (registry), and their DB
+      EVENTS_APPS_FILE: /etc/afonsodev-api/events-apps.json
+      EVENTS_DB_PATH: /data/events.db
+    volumes:
+      # Versioned here, nothing secret. Read once at startup
+      - ./events-apps.staging.json:/etc/afonsodev-api/events-apps.json:ro
+      # Must be writable by uid 65534, the image's user (created by bin/setup-host.sh)
+      - ${DATA_DIR:?}/afonsodev-api-staging:/data
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped

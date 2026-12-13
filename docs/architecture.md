@@ -22,7 +22,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, together
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |
 | `nginx/compose.yml`                | Nginx reverse proxy, shared by all environments (config in `docker/nginx/`)              |
 | `database/compose.yml`             | PostgreSQL, service `postgres`, bound to 127.0.0.1:5432 only, `pg_isready` healthcheck   |
-| `afonsodev/compose{,.staging}.yml` | afonso.dev API                                                                           |
+| `afonsodev/compose{,.staging}.yml` | afonso.dev API, with its [events](operations.md#afonsodev-api-events) registry and DB    |
 | `ephemeral/compose{,.staging}.yml` | ephemeral-web: short links, pastes, files                                                |
 | `jrbaena/compose.yml`              | jrbaena.com web app                                                                      |
 | `meteosaucana/compose.yml`         | meteosaucana.es web app                                                                  |

@@ -9,7 +9,7 @@ What's in the repo, and how it fits together, is in docs/architecture.md, import
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md): what's here (imported above)
-- [docs/operations.md](docs/operations.md): runbooks (bootstrap a server, add a service or vhost, update images, deploy ephemeral-web, certificates, backup/restore, logs, local databases)
+- [docs/operations.md](docs/operations.md): runbooks (bootstrap a server, add a service or vhost, update images, deploy ephemeral-web, afonsodev-api events, certificates, backup/restore, logs, local databases)
 - [docs/decisions.md](docs/decisions.md): decision log, i.e. why things are the way they are. Read it before changing something that looks odd
 - [docker/images/devcontainers/README.md](docker/images/devcontainers/README.md): using the devcontainer images
 - [README.md](README.md): landing page, links only
@@ -17,13 +17,13 @@ What's in the repo, and how it fits together, is in docs/architecture.md, import
 
 ### Where each fact lives
 
-| Kind of fact                                                                                                                               | Home                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| What's here: hosts, environments, services, nginx layout and behavior, observability, make targets, scripts, env vars, devcontainer images | `docs/architecture.md`                  |
-| How to do things, and the facts of what those procedures run: certificates, backups, logs, ephemeral-web deploys, local databases          | `docs/operations.md`                    |
-| Rules and conventions for changing the repo                                                                                                | `CLAUDE.md`                             |
-| Why something is the way it is, and what changed when                                                                                      | `docs/decisions.md`                     |
-| Using the devcontainer images                                                                                                              | `docker/images/devcontainers/README.md` |
+| Kind of fact                                                                                                                                            | Home                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| What's here: hosts, environments, services, nginx layout and behavior, observability, make targets, scripts, env vars, devcontainer images              | `docs/architecture.md`                  |
+| How to do things, and the facts of what those procedures run: certificates, backups, logs, ephemeral-web deploys, afonsodev-api events, local databases | `docs/operations.md`                    |
+| Rules and conventions for changing the repo                                                                                                             | `CLAUDE.md`                             |
+| Why something is the way it is, and what changed when                                                                                                   | `docs/decisions.md`                     |
+| Using the devcontainer images                                                                                                                           | `docker/images/devcontainers/README.md` |
 
 ### Editing docs
 
