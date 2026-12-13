@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/afonsodemori/devcontainers/debian:13-20261201-131609
+    image: ghcr.io/afonsodemori/devcontainers/debian:13-20261212-221742
     command: sleep infinity
     init: true
     env_file: ./.env # Copy .env.example to .env
