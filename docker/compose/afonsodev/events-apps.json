@@ -1,3 +1,9 @@
 {
-  "apps": {}
+  "apps": {
+    "sophia-memory-game": {
+      "origins": ["https://sophia-memory-game.afonso.dev"],
+      "allow_no_origin": true,
+      "envs": ["production"]
+    }
+  }
 }
