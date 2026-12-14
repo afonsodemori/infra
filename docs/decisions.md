@@ -6,6 +6,12 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 
 When a later decision replaces an entry, or part of one, don't edit or delete the old text. Add `**Superseded YYYY-MM-DD** by "<newer entry's title>": <what changed>.`: as the first line under the heading when the whole entry is replaced, or right after the bullet or paragraph that changed.
 
+## 2026-12-14 — afonsodev's staging vhosts are one file per host
+
+`afonsodev-staging.conf`, which served `api.staging.afonso.dev` and `static.staging.afonso.dev`, became `afonsodev-api-staging.conf` and `afonsodev-static-staging.conf`, and the new `staging.afonso.dev` (afonsodev-web-staging) got `afonsodev-web-staging.conf`. Each file is named after what it serves, so a server enables each host with its own symlink. The `static_staging` cache zone moved with `static.staging.afonso.dev`: a zone can be declared only once, so it can't stay in the api file too. Older entries that name `afonsodev-staging.conf` mean the file before the split. The reason for one file per host wasn't written down.
+
+On oci-staging, the `sites-enabled/afonsodev-staging.conf` symlink points to a file that no longer exists, and nginx fails to load with it: replace it with symlinks to the three new files.
+
 ## 2026-12-13 — afonsodev-api's events registry is versioned in this repo, one file per environment; its data dirs belong to uid 65534
 
 afonsodev-api's events (afonsodev-api#9) need `EVENTS_APPS_FILE`, a file listing the apps allowed to send events, and a writable directory for the DB at `EVENTS_DB_PATH`. oci-prod and oci-staging both get them, so changes can be tested on staging before prod.

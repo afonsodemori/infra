@@ -19,3 +19,14 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+  afonsodev-web-staging:
+    image: ghcr.io/afonsodemori/afonsodev-web:${AFONSODEV_WEB_STAGING_TAG:?}
+    read_only: true
+    tmpfs:
+      - /run:mode=1777
+      - /var/cache/nginx:mode=1777
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
