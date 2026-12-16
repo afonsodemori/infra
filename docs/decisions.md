@@ -6,9 +6,21 @@ Format: `## YYYY-MM-DD — Decision` + why + commit(s). When the reason was neve
 
 When a later decision replaces an entry, or part of one, don't edit or delete the old text. Add `**Superseded YYYY-MM-DD** by "<newer entry's title>": <what changed>.`: as the first line under the heading when the whole entry is replaced, or right after the bullet or paragraph that changed.
 
+## 2026-12-16 — afonsodev-web is also served on `afonsodemori.com`; the other personal domains redirect to one of the two
+
+`afonsodev-web.conf` serves afonsodev-web on `afonsodemori.com` as well as `afonso.dev`, as the production config did before 4d963cc. The other names only redirect, each from a `server` on ports 80 and 443:
+
+- `www.afonso.dev`, `alfonso.dev`, `www.alfonso.dev`, `demori.xyz` and `www.demori.xyz` 301 to `https://afonso.dev`.
+- `www.afonsodemori.com`, `afonsosilva.com` and `www.afonsosilva.com` 301 to `https://afonsodemori.com`. Why `afonsosilva.com` goes there and not to `afonso.dev` wasn't written down.
+- Both redirect to a literal hostname, not `https://$host`: they also listen on 443, so `$host` would send `https://www.afonso.dev` back to itself in a loop. That's why they differ from the multi-name port-80 blocks ("HTTP and `www.` redirect only known hostnames", 2026-12-04).
+- `afonsodemori.com` on port 80 shares the `afonso.dev` port-80 block, which uses `$host`, so it stays on its own name.
+- All of these names use one certificate, `afonso.dev-all`, which must list all ten of them. The other `*.afonso.dev` vhosts keep the `afonso.dev` certificate. Why the separate certificate, and how it was named, wasn't written down.
+
 ## 2026-12-16 — afonsodev-web goes to production on `afonso.dev`; afonsodev's production vhosts are one file per host
 
 afonsodev-web runs on oci-prod too (`AFONSODEV_WEB_TAG`), served on `afonso.dev`, with `www.afonso.dev` redirected to it like the other apex domains ("HTTP and `www.` redirect only known hostnames", 2026-12-04). It uses the `afonso.dev` certificate, which must cover `www.afonso.dev`.
+
+**Superseded 2026-12-16** by "afonsodev-web is also served on `afonsodemori.com`; the other personal domains redirect to one of the two": `afonso.dev` and `www.afonso.dev` use the `afonso.dev-all` certificate.
 
 `afonsodev.conf`, which served `api.afonso.dev` and `static.afonso.dev`, became `afonsodev-api.conf` and `afonsodev-static.conf`, and `afonso.dev` got `afonsodev-web.conf`, matching the staging split ("afonsodev's staging vhosts are one file per host", 2026-12-14). The `static_production` cache zone moved with `static.afonso.dev`. Older entries that name `afonsodev.conf` mean the file before the split.
 
