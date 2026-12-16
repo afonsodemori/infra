@@ -33,7 +33,7 @@ After editing `config/crontab.$SERVER_HOSTNAME`, run `bin/install-crontab.sh` on
 
 ## Add a vhost
 
-1. Create `docker/nginx/sites-available/<name>.conf`, following the [nginx conventions](../CLAUDE.md#nginx) in CLAUDE.md. Include `snippets/ssl-common.conf` and `snippets/proxy.conf` (a vhost that serves an R2 bucket uses `snippets/proxy-r2.conf` instead, as `static.afonso.dev` in `afonsodev.conf` does). Add a second `server` on port 80 (`listen 80; listen [::]:80;`) with the same names that does `return 301 https://<name>$request_uri;` (`$host` when it lists several names): without it, plain HTTP to the name gets 444 from `default.conf`. For an apex domain, add a separate `www.<name>` `server` on ports 80 and 443 (same certificate) that 301s to `https://<name>`.
+1. Create `docker/nginx/sites-available/<name>.conf`, following the [nginx conventions](../CLAUDE.md#nginx) in CLAUDE.md. Include `snippets/ssl-common.conf` and `snippets/proxy.conf` (a vhost that serves an R2 bucket uses `snippets/proxy-r2.conf` instead, as `static.afonso.dev` in `afonsodev-static.conf` does). Add a second `server` on port 80 (`listen 80; listen [::]:80;`) with the same names that does `return 301 https://<name>$request_uri;` (`$host` when it lists several names): without it, plain HTTP to the name gets 444 from `default.conf`. For an apex domain, add a separate `www.<name>` `server` on ports 80 and 443 (same certificate) that 301s to `https://<name>`.
 2. Issue the certificate: `bin/certbot.sh new -d <domain>`. For an apex domain, list `www.` too: `bin/certbot.sh new -d <domain> -d www.<domain>`.
 3. On the server: `ln -s ../sites-available/<name>.conf docker/nginx/sites-enabled/`.
 4. `make nginx-reload` (runs `nginx -t` before reloading).

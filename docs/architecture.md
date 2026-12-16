@@ -22,7 +22,7 @@ Each service lives in its own folder under `docker/compose/<service>/`, together
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `nginx/compose.yml`                | Nginx reverse proxy, shared by all environments (config in `docker/nginx/`)                                                        |
 | `database/compose.yml`             | PostgreSQL, service `postgres`, bound to 127.0.0.1:5432 only, `pg_isready` healthcheck                                             |
-| `afonsodev/compose{,.staging}.yml` | afonso.dev API, with its [events](operations.md#afonsodev-api-events) registry and DB. On staging also the website (afonsodev-web) |
+| `afonsodev/compose{,.staging}.yml` | afonso.dev API, with its [events](operations.md#afonsodev-api-events) registry and DB, and the website (afonsodev-web)               |
 | `ephemeral/compose{,.staging}.yml` | ephemeral-web: short links, pastes, files                                                                                          |
 | `jrbaena/compose.yml`              | jrbaena.com web app                                                                                                                |
 | `meteosaucana/compose.yml`         | meteosaucana.es web app                                                                                                            |
@@ -107,7 +107,7 @@ A server's `.env` starts as a copy of its `.env.<environment>.example` (see [Boo
 - `AFONSODEV_[STAGING_]ENV`: afonsodev-api's environment, passed as `APP_ENV`: `production` on oci-prod, `staging` on oci-staging. The API refuses to start with any value but those and `development`
 - `AFONSODEV_API_[STAGING_]TAG`: afonsodev-api's image tag (`STAGING_` on oci-staging only, same for the variables below)
 - `AFONSODEV_API_[STAGING_]{CORS_ALLOWED_ORIGINS,TURNSTILE_SECRET_KEY,RESEND_API_KEY,CONTACT_FROM,CONTACT_TO}`: afonsodev-api's settings, passed under the same name without the prefix. `CORS_ALLOWED_ORIGINS` is comma-separated
-- `AFONSODEV_WEB_STAGING_TAG`: afonsodev-web's image tag (oci-staging only)
+- `AFONSODEV_WEB_[STAGING_]TAG`: afonsodev-web's image tag (`STAGING_` on oci-staging only)
 - `EPHEMERAL_WEB_[STAGING_]TAG`: ephemeral-web's image tag (`STAGING_` on oci-staging only, same for the variables below). `bin/deploy-ephemeral-web.sh` rewrites it on each deploy
 - `EPHEMERAL_WEB_[STAGING_]{APP,SHORT,CONTENT}_URL`: ephemeral-web's public base URLs, passed to the app as `NUXT_PUBLIC_*`
 - `EPHEMERAL_WEB_[STAGING_]{APP_SECRET,OAUTH_GOOGLE_CLIENT_ID,OAUTH_GOOGLE_CLIENT_SECRET,ADMIN_USERS}`: ephemeral-web's session secret, Google OAuth client and admins, passed as `NUXT_*`
